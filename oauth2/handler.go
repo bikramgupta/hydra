@@ -28,6 +28,7 @@ import (
 	"github.com/ory/hydra/v2/fosite"
 	"github.com/ory/hydra/v2/fosite/handler/openid"
 	"github.com/ory/hydra/v2/fosite/token/jwt"
+	"github.com/ory/hydra/v2/oauth2/wag"
 	"github.com/ory/hydra/v2/x"
 	"github.com/ory/hydra/v2/x/events"
 	"github.com/ory/x/httprouterx"
@@ -451,6 +452,13 @@ type oidcConfiguration struct {
 	// by this authorization server.
 	CodeChallengeMethodsSupported []string `json:"code_challenge_methods_supported"`
 
+	// OAuth 2.0 Supported Authorization Grant Profiles
+	//
+	// JSON array containing the authorization grant profiles supported by this authorization server, such as
+	// the Workload Authorization Grant profile `urn:ietf:params:oauth:grant-profile:wag`. Present only when a
+	// profile is enabled.
+	AuthorizationGrantProfilesSupported []string `json:"authorization_grant_profiles_supported,omitempty"`
+
 	// OpenID Connect Verifiable Credentials Endpoint
 	//
 	// Contains the URL of the Verifiable Credentials Endpoint.
@@ -516,6 +524,12 @@ func (h *Handler) discoverOidcConfiguration(w http.ResponseWriter, r *http.Reque
 		h.r.Writer().WriteError(w, r, err)
 		return
 	}
+	grantTypes := []string{"authorization_code", "implicit", "client_credentials", "refresh_token", "urn:ietf:params:oauth:grant-type:device_code"}
+	var grantProfiles []string
+	if h.c.WAGEnabled(ctx) {
+		grantTypes = append(grantTypes, wag.GrantType)
+		grantProfiles = []string{wag.GrantProfile}
+	}
 	h.r.Writer().Write(w, r, &oidcConfiguration{
 		Issuer:                                 h.c.IssuerURL(ctx).String(),
 		AuthURL:                                h.c.OAuth2AuthURL(ctx).String(),
@@ -533,7 +547,8 @@ func (h *Handler) discoverOidcConfiguration(w http.ResponseWriter, r *http.Reque
 		IDTokenSigningAlgValuesSupported:       []string{key.Algorithm},
 		IDTokenSignedResponseAlg:               []string{key.Algorithm},
 		UserinfoSignedResponseAlg:              []string{key.Algorithm},
-		GrantTypesSupported:                    []string{"authorization_code", "implicit", "client_credentials", "refresh_token", "urn:ietf:params:oauth:grant-type:device_code"},
+		GrantTypesSupported:                    grantTypes,
+		AuthorizationGrantProfilesSupported:    grantProfiles,
 		ResponseModesSupported:                 []string{"query", "fragment", "form_post"},
 		UserinfoSigningAlgValuesSupported:      []string{"none", key.Algorithm},
 		RequestParameterSupported:              true,

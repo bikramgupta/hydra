@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -419,4 +420,63 @@ func TestHandlerOauthAuthorizationServer(t *testing.T) {
 		}
 		snapshotx.SnapshotT(t, wellKnownResp, snapshotOpts...)
 	})
+}
+
+func TestHandlerDiscoveryWorkloadGrantProfile(t *testing.T) {
+	t.Parallel()
+
+	const (
+		jwtBearer = "urn:ietf:params:oauth:grant-type:jwt-bearer"
+		profile   = "urn:ietf:params:oauth:grant-profile:wag"
+	)
+
+	for _, enabled := range []bool{false, true} {
+		t.Run(fmt.Sprintf("wag_enabled=%v", enabled), func(t *testing.T) {
+			t.Parallel()
+
+			reg := testhelpers.NewRegistryMemory(t, driver.WithConfigOptions(configx.WithValues(map[string]any{
+				config.KeyIssuerURL:        "http://hydra.localhost",
+				"oauth2.grant.wag.enabled": enabled,
+			})))
+			testhelpers.MustEnsureRegistryKeys(t, reg, x.OpenIDConnectKeyName)
+
+			h := oauth2.NewHandler(reg)
+			r := httprouterx.NewRouterAdminWithPrefix()
+			h.SetPublicRoutes(r.ToPublic(), func(h http.Handler) http.Handler { return h })
+			ts := httptest.NewServer(r)
+			defer ts.Close()
+
+			for _, path := range []string{"/.well-known/openid-configuration", "/.well-known/oauth-authorization-server"} {
+				t.Run("path="+path, func(t *testing.T) {
+					res, err := testhelpers.NewTestClient(t).Get(ts.URL + path)
+					require.NoError(t, err)
+					defer func() { _ = res.Body.Close() }()
+					require.Equal(t, http.StatusOK, res.StatusCode)
+
+					var raw map[string]json.RawMessage
+					require.NoError(t, json.NewDecoder(res.Body).Decode(&raw))
+
+					var grants []string
+					require.NoError(t, json.Unmarshal(raw["grant_types_supported"], &grants))
+					assert.Equal(t, enabled, slices.Contains(grants, jwtBearer), "%v", grants)
+
+					profiles, ok := raw["authorization_grant_profiles_supported"]
+					if !enabled {
+						assert.False(t, ok, "profiles must be omitted while the profile is disabled")
+						return
+					}
+					var got []string
+					require.NoError(t, json.Unmarshal(profiles, &got))
+					assert.Equal(t, []string{profile}, got)
+
+					// The generated SDK model must accept the new field.
+					var sdk hydra.OidcConfiguration
+					b, err := json.Marshal(raw)
+					require.NoError(t, err)
+					require.NoError(t, json.Unmarshal(b, &sdk))
+					assert.Equal(t, []string{profile}, sdk.GetAuthorizationGrantProfilesSupported())
+				})
+			}
+		})
+	}
 }

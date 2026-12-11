@@ -24,6 +24,8 @@ var _ MappedNullable = &OidcConfiguration{}
 type OidcConfiguration struct {
 	// OAuth 2.0 Authorization Endpoint URL
 	AuthorizationEndpoint string `json:"authorization_endpoint"`
+	// OAuth 2.0 Supported Authorization Grant Profiles  JSON array containing the authorization grant profiles supported by this authorization server, such as the Workload Authorization Grant profile `urn:ietf:params:oauth:grant-profile:wag`. Present only when a profile is enabled.
+	AuthorizationGrantProfilesSupported []string `json:"authorization_grant_profiles_supported,omitempty"`
 	// OpenID Connect Back-Channel Logout Session Required  Boolean value specifying whether the OP can pass a sid (session ID) Claim in the Logout Token to identify the RP session with the OP. If supported, the sid Claim is also included in ID Tokens issued by the OP
 	BackchannelLogoutSessionSupported *bool `json:"backchannel_logout_session_supported,omitempty"`
 	// OpenID Connect Back-Channel Logout Supported  Boolean value specifying whether the OP supports back-channel logout, with true indicating support.
@@ -267,6 +269,38 @@ func (o *OidcConfiguration) HasClaimsSupported() bool {
 // SetClaimsSupported gets a reference to the given []string and assigns it to the ClaimsSupported field.
 func (o *OidcConfiguration) SetClaimsSupported(v []string) {
 	o.ClaimsSupported = v
+}
+
+// GetAuthorizationGrantProfilesSupported returns the AuthorizationGrantProfilesSupported field value if set, zero value otherwise.
+func (o *OidcConfiguration) GetAuthorizationGrantProfilesSupported() []string {
+	if o == nil || IsNil(o.AuthorizationGrantProfilesSupported) {
+		var ret []string
+		return ret
+	}
+	return o.AuthorizationGrantProfilesSupported
+}
+
+// GetAuthorizationGrantProfilesSupportedOk returns a tuple with the AuthorizationGrantProfilesSupported field value if set, nil otherwise
+// and a boolean to check if the value has been set.
+func (o *OidcConfiguration) GetAuthorizationGrantProfilesSupportedOk() ([]string, bool) {
+	if o == nil || IsNil(o.AuthorizationGrantProfilesSupported) {
+		return nil, false
+	}
+	return o.AuthorizationGrantProfilesSupported, true
+}
+
+// HasAuthorizationGrantProfilesSupported returns a boolean if a field has been set.
+func (o *OidcConfiguration) HasAuthorizationGrantProfilesSupported() bool {
+	if o != nil && !IsNil(o.AuthorizationGrantProfilesSupported) {
+		return true
+	}
+
+	return false
+}
+
+// SetAuthorizationGrantProfilesSupported gets a reference to the given []string and assigns it to the AuthorizationGrantProfilesSupported field.
+func (o *OidcConfiguration) SetAuthorizationGrantProfilesSupported(v []string) {
+	o.AuthorizationGrantProfilesSupported = v
 }
 
 // GetCodeChallengeMethodsSupported returns the CodeChallengeMethodsSupported field value if set, zero value otherwise.
@@ -1083,6 +1117,9 @@ func (o OidcConfiguration) ToMap() (map[string]interface{}, error) {
 	}
 	if !IsNil(o.ClaimsSupported) {
 		toSerialize["claims_supported"] = o.ClaimsSupported
+	}
+	if !IsNil(o.AuthorizationGrantProfilesSupported) {
+		toSerialize["authorization_grant_profiles_supported"] = o.AuthorizationGrantProfilesSupported
 	}
 	if !IsNil(o.CodeChallengeMethodsSupported) {
 		toSerialize["code_challenge_methods_supported"] = o.CodeChallengeMethodsSupported
