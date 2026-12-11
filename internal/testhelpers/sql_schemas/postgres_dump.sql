@@ -1,4 +1,4 @@
--- migrations hash: 14de04dcdbd3e9b00922807be554550705bf44b836351e0eeffdac2871efff8c5cc087a08319b435d9a66cb6d9b16eed397a786833efa790956304dadc6229d8
+-- migrations hash: 72e56d24bca1f88fc3cb7bf9126e54fd04363a3e0b4c024c2004683b370e97d0940e39d62b0b5743bea250589b8752383126bbcec103697871408bdbc1c1c7b8
 
 
 
@@ -363,6 +363,45 @@ CREATE TABLE public.hydra_oauth2_trusted_jwt_bearer_issuer (
 
 ALTER TABLE public.hydra_oauth2_trusted_jwt_bearer_issuer OWNER TO postgres;
 
+CREATE TABLE public.hydra_wag_issuer (
+    nid uuid NOT NULL,
+    issuer text NOT NULL COLLATE pg_catalog."C",
+    trust_family character varying(8) NOT NULL,
+    selector_name text NOT NULL,
+    jwks text NOT NULL,
+    key_generation bigint NOT NULL,
+    retired_at bigint NOT NULL,
+    drain_until bigint NOT NULL
+);
+
+ALTER TABLE public.hydra_wag_issuer OWNER TO postgres;
+
+CREATE TABLE public.hydra_wag_partition_floor (
+    nid uuid NOT NULL,
+    issuer text NOT NULL COLLATE pg_catalog."C",
+    partition_key character(64) NOT NULL,
+    selector_name text NOT NULL,
+    selector_value text NOT NULL,
+    issued_at_floor bigint NOT NULL
+);
+
+ALTER TABLE public.hydra_wag_partition_floor OWNER TO postgres;
+
+CREATE TABLE public.hydra_wag_provider (
+    id uuid NOT NULL,
+    nid uuid NOT NULL,
+    issuer text NOT NULL COLLATE pg_catalog."C",
+    partition_hash character(64) NOT NULL,
+    selector_value text NOT NULL,
+    policy text NOT NULL,
+    enabled boolean NOT NULL,
+    version bigint NOT NULL,
+    generation bigint NOT NULL,
+    issued_at_floor bigint NOT NULL
+);
+
+ALTER TABLE public.hydra_wag_provider OWNER TO postgres;
+
 CREATE TABLE public.networks (
     id uuid NOT NULL,
     created_at timestamp without time zone NOT NULL,
@@ -426,6 +465,21 @@ ALTER TABLE ONLY public.hydra_oauth2_trusted_jwt_bearer_issuer
 
 ALTER TABLE ONLY public.hydra_oauth2_trusted_jwt_bearer_issuer
     ADD CONSTRAINT hydra_oauth2_trusted_jwt_bearer_issuer_pkey PRIMARY KEY (id);
+
+ALTER TABLE ONLY public.hydra_wag_issuer
+    ADD CONSTRAINT hydra_wag_issuer_pkey PRIMARY KEY (nid, issuer);
+
+ALTER TABLE ONLY public.hydra_wag_partition_floor
+    ADD CONSTRAINT hydra_wag_partition_floor_pkey PRIMARY KEY (nid, issuer, partition_key);
+
+ALTER TABLE ONLY public.hydra_wag_provider
+    ADD CONSTRAINT hydra_wag_provider_nid_id_key UNIQUE (nid, id);
+
+ALTER TABLE ONLY public.hydra_wag_provider
+    ADD CONSTRAINT hydra_wag_provider_nid_issuer_partition_hash_key UNIQUE (nid, issuer, partition_hash);
+
+ALTER TABLE ONLY public.hydra_wag_provider
+    ADD CONSTRAINT hydra_wag_provider_pkey PRIMARY KEY (id);
 
 ALTER TABLE ONLY public.networks
     ADD CONSTRAINT networks_pkey PRIMARY KEY (id);
@@ -606,5 +660,14 @@ ALTER TABLE ONLY public.hydra_oauth2_trusted_jwt_bearer_issuer
 
 ALTER TABLE ONLY public.hydra_oauth2_trusted_jwt_bearer_issuer
     ADD CONSTRAINT hydra_oauth2_trusted_jwt_bearer_issuer_nid_fk_idx FOREIGN KEY (nid) REFERENCES public.networks(id) ON UPDATE RESTRICT ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.hydra_wag_issuer
+    ADD CONSTRAINT hydra_wag_issuer_nid_fkey FOREIGN KEY (nid) REFERENCES public.networks(id);
+
+ALTER TABLE ONLY public.hydra_wag_partition_floor
+    ADD CONSTRAINT hydra_wag_partition_floor_nid_issuer_fkey FOREIGN KEY (nid, issuer) REFERENCES public.hydra_wag_issuer(nid, issuer);
+
+ALTER TABLE ONLY public.hydra_wag_provider
+    ADD CONSTRAINT hydra_wag_provider_nid_issuer_fkey FOREIGN KEY (nid, issuer) REFERENCES public.hydra_wag_issuer(nid, issuer);
 
 SET search_path TO public;

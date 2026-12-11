@@ -39,6 +39,7 @@ import (
 	"github.com/ory/hydra/v2/jwk"
 	"github.com/ory/hydra/v2/oauth2"
 	"github.com/ory/hydra/v2/oauth2/trust"
+	"github.com/ory/hydra/v2/oauth2/wag"
 	"github.com/ory/hydra/v2/persistence"
 	"github.com/ory/hydra/v2/persistence/sql"
 	"github.com/ory/hydra/v2/x"
@@ -301,6 +302,8 @@ func (m *RegistrySQL) KeyManager() jwk.Manager {
 	return m.keyManager
 }
 
+func (m *RegistrySQL) WAGStore() wag.Store { return m.Persister() }
+
 func (m *RegistrySQL) GrantManager() trust.GrantManager { return m.Persister() }
 
 func (m *RegistrySQL) Contextualizer() contextx.Contextualizer {
@@ -344,6 +347,7 @@ func (m *RegistrySQL) RegisterAdminRoutes(admin *httprouterx.RouterAdmin) {
 	client.NewHandler(m).SetAdminRoutes(admin)
 	oauth2.NewHandler(m).SetAdminRoutes(admin)
 	trust.NewHandler(m).SetRoutes(admin)
+	wag.NewHandler(m).SetRoutes(admin)
 }
 
 func (m *RegistrySQL) Writer() herodot.Writer {

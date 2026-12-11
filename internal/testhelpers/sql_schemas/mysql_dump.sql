@@ -1,4 +1,4 @@
--- migrations hash: 14de04dcdbd3e9b00922807be554550705bf44b836351e0eeffdac2871efff8c5cc087a08319b435d9a66cb6d9b16eed397a786833efa790956304dadc6229d8
+-- migrations hash: 72e56d24bca1f88fc3cb7bf9126e54fd04363a3e0b4c024c2004683b370e97d0940e39d62b0b5743bea250589b8752383126bbcec103697871408bdbc1c1c7b8
 
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
@@ -453,6 +453,59 @@ CREATE TABLE `hydra_oauth2_trusted_jwt_bearer_issuer` (
   KEY `hydra_oauth2_trusted_jwt_bearer_issuer_nid_idx` (`id`,`nid`),
   CONSTRAINT `hydra_oauth2_trusted_jwt_bearer_issuer_ibfk_1` FOREIGN KEY (`key_set`, `key_id`, `nid`) REFERENCES `hydra_jwk` (`sid`, `kid`, `nid`) ON DELETE CASCADE,
   CONSTRAINT `hydra_oauth2_trusted_jwt_bearer_issuer_nid_fk_idx` FOREIGN KEY (`nid`) REFERENCES `networks` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+DROP TABLE IF EXISTS `hydra_wag_issuer`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `hydra_wag_issuer` (
+  `nid` char(36) NOT NULL,
+  `issuer` varbinary(1020) NOT NULL,
+  `trust_family` varchar(8) NOT NULL,
+  `selector_name` text NOT NULL,
+  `jwks` text NOT NULL,
+  `key_generation` bigint NOT NULL,
+  `retired_at` bigint NOT NULL,
+  `drain_until` bigint NOT NULL,
+  PRIMARY KEY (`nid`,`issuer`),
+  CONSTRAINT `hydra_wag_issuer_ibfk_1` FOREIGN KEY (`nid`) REFERENCES `networks` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+DROP TABLE IF EXISTS `hydra_wag_partition_floor`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `hydra_wag_partition_floor` (
+  `nid` char(36) NOT NULL,
+  `issuer` varbinary(1020) NOT NULL,
+  `partition_key` char(64) NOT NULL,
+  `selector_name` text NOT NULL,
+  `selector_value` text NOT NULL,
+  `issued_at_floor` bigint NOT NULL,
+  PRIMARY KEY (`nid`,`issuer`,`partition_key`),
+  CONSTRAINT `hydra_wag_partition_floor_ibfk_1` FOREIGN KEY (`nid`, `issuer`) REFERENCES `hydra_wag_issuer` (`nid`, `issuer`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+DROP TABLE IF EXISTS `hydra_wag_provider`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `hydra_wag_provider` (
+  `id` char(36) NOT NULL,
+  `nid` char(36) NOT NULL,
+  `issuer` varbinary(1020) NOT NULL,
+  `partition_hash` char(64) NOT NULL,
+  `selector_value` text NOT NULL,
+  `policy` text NOT NULL,
+  `enabled` tinyint(1) NOT NULL,
+  `version` bigint NOT NULL,
+  `generation` bigint NOT NULL,
+  `issued_at_floor` bigint NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `nid` (`nid`,`id`),
+  UNIQUE KEY `nid_2` (`nid`,`issuer`,`partition_hash`),
+  CONSTRAINT `hydra_wag_provider_ibfk_1` FOREIGN KEY (`nid`, `issuer`) REFERENCES `hydra_wag_issuer` (`nid`, `issuer`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 

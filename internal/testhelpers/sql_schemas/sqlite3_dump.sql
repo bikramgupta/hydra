@@ -1,4 +1,4 @@
--- migrations hash: 14de04dcdbd3e9b00922807be554550705bf44b836351e0eeffdac2871efff8c5cc087a08319b435d9a66cb6d9b16eed397a786833efa790956304dadc6229d8
+-- migrations hash: 72e56d24bca1f88fc3cb7bf9126e54fd04363a3e0b4c024c2004683b370e97d0940e39d62b0b5743bea250589b8752383126bbcec103697871408bdbc1c1c7b8
 
 CREATE TABLE "hydra_client"
 (
@@ -322,6 +322,43 @@ CREATE TABLE "hydra_oauth2_trusted_jwt_bearer_issuer" (
 );
 CREATE INDEX hydra_oauth2_trusted_jwt_bearer_issuer_expires_at_idx ON hydra_oauth2_trusted_jwt_bearer_issuer (expires_at);
 CREATE UNIQUE INDEX hydra_oauth2_trusted_jwt_bearer_issuer_nid_uq_idx ON hydra_oauth2_trusted_jwt_bearer_issuer (nid ASC, key_id ASC, issuer ASC, subject ASC);
+CREATE TABLE hydra_wag_issuer (
+    nid text NOT NULL,
+    issuer text collate binary NOT NULL,
+    trust_family varchar(8) NOT NULL,
+    selector_name text NOT NULL,
+    jwks text NOT NULL,
+    key_generation bigint NOT NULL,
+    retired_at bigint NOT NULL,
+    drain_until bigint NOT NULL,
+    PRIMARY KEY (nid, issuer),
+    FOREIGN KEY (nid) REFERENCES networks(id)
+);
+CREATE TABLE hydra_wag_partition_floor (
+    nid text NOT NULL,
+    issuer text collate binary NOT NULL,
+    partition_key char(64) NOT NULL,
+    selector_name text NOT NULL,
+    selector_value text NOT NULL,
+    issued_at_floor bigint NOT NULL,
+    PRIMARY KEY (nid, issuer, partition_key),
+    FOREIGN KEY (nid, issuer) REFERENCES hydra_wag_issuer(nid, issuer)
+);
+CREATE TABLE hydra_wag_provider (
+    id text PRIMARY KEY,
+    nid text NOT NULL,
+    issuer text collate binary NOT NULL,
+    partition_hash char(64) NOT NULL,
+    selector_value text NOT NULL,
+    policy text NOT NULL,
+    enabled boolean NOT NULL,
+    version bigint NOT NULL,
+    generation bigint NOT NULL,
+    issued_at_floor bigint NOT NULL,
+    UNIQUE (nid, id),
+    UNIQUE (nid, issuer, partition_hash),
+    FOREIGN KEY (nid, issuer) REFERENCES hydra_wag_issuer(nid, issuer)
+);
 CREATE TABLE "networks" (
   "id" TEXT PRIMARY KEY,
   "created_at" DATETIME NOT NULL,

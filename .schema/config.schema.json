@@ -653,6 +653,16 @@
       "additionalProperties": false,
       "description": "Configures time to live.",
       "properties": {
+        "wag_access_token": {
+          "description": "Maximum lifetime of workload-owned access tokens.",
+          "default": "5m",
+          "type": "string",
+          "allOf": [
+            {
+              "$ref": "#/definitions/duration"
+            }
+          ]
+        },
         "login_consent_request": {
           "description": "Configures how long a user login and consent flow may take.",
           "default": "30m",
@@ -873,6 +883,44 @@
                   "default": 0,
                   "type": "integer",
                   "minimum": 0
+                }
+              }
+            },
+            "wag": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "Workload Authorization Grant settings.",
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "default": false,
+                  "description": "Enable workload identity provider registration and exchanges."
+                },
+                "max_assertion_lifespan": {
+                  "description": "Maximum validity interval of a workload assertion.",
+                  "default": "5m",
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/definitions/duration"
+                    }
+                  ]
+                },
+                "clock_skew": {
+                  "description": "Permitted clock skew for assertion issue and not-before times.",
+                  "default": "30s",
+                  "type": "string",
+                  "allOf": [
+                    {
+                      "$ref": "#/definitions/duration"
+                    }
+                  ]
+                },
+                "error_uri": {
+                  "type": "string",
+                  "format": "uri",
+                  "pattern": "^https://",
+                  "description": "HTTPS troubleshooting link included in workload grant errors."
                 }
               }
             },
