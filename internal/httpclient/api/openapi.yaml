@@ -4313,6 +4313,16 @@ components:
           description: OAuth 2.0 Authorization Endpoint URL
           example: https://playground.ory.sh/ory-hydra/public/oauth2/auth
           type: string
+        authorization_grant_profiles_supported:
+          description: |-
+            OAuth 2.0 Supported Authorization Grant Profiles
+
+            JSON array containing the authorization grant profiles supported by this authorization server, such as
+            the Workload Authorization Grant profile `urn:ietf:params:oauth:grant-profile:wag`. Present only when a
+            profile is enabled.
+          items:
+            type: string
+          type: array
         backchannel_logout_session_supported:
           description: |-
             OpenID Connect Back-Channel Logout Session Required

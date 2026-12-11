@@ -3982,6 +3982,13 @@
           "type": "string",
           "example": "https://playground.ory.sh/ory-hydra/public/oauth2/auth"
         },
+        "authorization_grant_profiles_supported": {
+          "description": "OAuth 2.0 Supported Authorization Grant Profiles\n\nJSON array containing the authorization grant profiles supported by this authorization server, such as\nthe Workload Authorization Grant profile `urn:ietf:params:oauth:grant-profile:wag`. Present only when a\nprofile is enabled.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "backchannel_logout_session_supported": {
           "description": "OpenID Connect Back-Channel Logout Session Required\n\nBoolean value specifying whether the OP can pass a sid (session ID) Claim in the Logout Token to identify the RP\nsession with the OP. If supported, the sid Claim is also included in ID Tokens issued by the OP",
           "type": "boolean"
