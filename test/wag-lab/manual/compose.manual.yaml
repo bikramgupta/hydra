@@ -1,0 +1,8 @@
+# Overlay on ../wag/compose.yaml for hands-on testing.
+# Adds login and consent URLs so `hydra perform authorization-code` can act as
+# the login/consent app for the ordinary browser flow.
+services:
+  hydra:
+    environment:
+      URLS_LOGIN: http://127.0.0.1:4446/login
+      URLS_CONSENT: http://127.0.0.1:4446/consent

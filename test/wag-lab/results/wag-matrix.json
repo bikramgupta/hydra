@@ -1,0 +1,461 @@
+{
+  "finishedAt": "2026-12-11T17:49:54.359Z",
+  "harness": {
+    "matrix.mjs": "a4552601a82e2df81411727603e7a6465b0c4f0a5a678562373b621ead82fcd1",
+    "acceptance.mjs": "eb19f386b43673f23ab121cb6232f7b5f4f299adc155b9ad3bad01bb2c584f62",
+    "run.sh": "6baecf70cda94f0484ff1faad1fe8aa0801448fdecaafac513846811c502212b",
+    "compose.yaml": "a31ee38f57c2a8cf4e3b7c7d1fb64c62a831b6c3618df4cd1c6532206ae96f2a",
+    "contract.mjs": "b7db81fe86bba6ba933b4a7462f2d8aa9dea359c1339b3237e61281f1df6b80d",
+    "hook.mjs": "154911fb26046cddd068cf300149a3070116ba401a108f33f2817c91fb2cef46"
+  },
+  "runs": [
+    {
+      "database": "sqlite",
+      "format": "opaque",
+      "schemaStart": "fresh",
+      "enabled": true,
+      "scope": "list",
+      "omitAssertionAudience": true,
+      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / sqlite / opaque / list / WAG enabled=true",
+      "checks": [
+        "both metadata documents match feature enablement",
+        "client credentials and ordinary RFC 7523 preserve client ownership and tickets permission",
+        "RS256 and ES256, two unseen agents, stable subjects, case-distinct partitions, independent single-use IDs and fixed client inventory",
+        "resource servers enforce ownership, scope, audience and expiry on live bearer requests",
+        "independent denials for missing or unregistered targets, unavailable scope and unmatched or missing partition",
+        "required claims, time bounds, narrowing, bare presenter ID, audience shape, repeated target and concurrent single use",
+        "optional authenticated presentation preserves WIP owner, deployment format and WAG TTL",
+        "exact hook payload, marker, committed retry skips hook, ordinary denial and subsequent accepted retry",
+        "SQL restart preserves both WIP owners, ordinary token, resource authorization and consumed assertion",
+        "disable and re-enable preserve sibling ownership and invalidate earlier generations at introspection"
+      ]
+    },
+    {
+      "database": "sqlite",
+      "format": "opaque",
+      "schemaStart": "upgraded",
+      "enabled": true,
+      "scope": "list",
+      "omitAssertionAudience": true,
+      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / sqlite / opaque / list / WAG enabled=true",
+      "baselineImage": "Pre-upgrade Hydra sha256:912c0fe661ed1c7449296e59affd22c1faea7ff9bb934df23f9f7281caff8aca",
+      "checks": [
+        "a token issued by the preceding Hydra binary remains client-owned after SQL upgrade",
+        "both metadata documents match feature enablement",
+        "client credentials and ordinary RFC 7523 preserve client ownership and tickets permission",
+        "RS256 and ES256, two unseen agents, stable subjects, case-distinct partitions, independent single-use IDs and fixed client inventory",
+        "resource servers enforce ownership, scope, audience and expiry on live bearer requests",
+        "independent denials for missing or unregistered targets, unavailable scope and unmatched or missing partition",
+        "required claims, time bounds, narrowing, bare presenter ID, audience shape, repeated target and concurrent single use",
+        "optional authenticated presentation preserves WIP owner, deployment format and WAG TTL",
+        "exact hook payload, marker, committed retry skips hook, ordinary denial and subsequent accepted retry",
+        "SQL restart preserves both WIP owners, ordinary token, resource authorization and consumed assertion",
+        "disable and re-enable preserve sibling ownership and invalidate earlier generations at introspection"
+      ]
+    },
+    {
+      "database": "sqlite",
+      "format": "jwt",
+      "schemaStart": "fresh",
+      "enabled": true,
+      "scope": "list",
+      "omitAssertionAudience": true,
+      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / sqlite / jwt / list / WAG enabled=true",
+      "checks": [
+        "both metadata documents match feature enablement",
+        "client credentials and ordinary RFC 7523 preserve client ownership and tickets permission",
+        "RS256 and ES256, two unseen agents, stable subjects, case-distinct partitions, independent single-use IDs and fixed client inventory",
+        "resource servers enforce ownership, scope, audience and expiry on live bearer requests",
+        "independent denials for missing or unregistered targets, unavailable scope and unmatched or missing partition",
+        "required claims, time bounds, narrowing, bare presenter ID, audience shape, repeated target and concurrent single use",
+        "optional authenticated presentation preserves WIP owner, deployment format and WAG TTL",
+        "exact hook payload, marker, committed retry skips hook, ordinary denial and subsequent accepted retry",
+        "SQL restart preserves both WIP owners, ordinary token, resource authorization and consumed assertion",
+        "disable and re-enable preserve sibling ownership and invalidate earlier generations at introspection"
+      ]
+    },
+    {
+      "database": "sqlite",
+      "format": "jwt",
+      "schemaStart": "upgraded",
+      "enabled": true,
+      "scope": "list",
+      "omitAssertionAudience": true,
+      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / sqlite / jwt / list / WAG enabled=true",
+      "baselineImage": "Pre-upgrade Hydra sha256:912c0fe661ed1c7449296e59affd22c1faea7ff9bb934df23f9f7281caff8aca",
+      "checks": [
+        "a token issued by the preceding Hydra binary remains client-owned after SQL upgrade",
+        "both metadata documents match feature enablement",
+        "client credentials and ordinary RFC 7523 preserve client ownership and tickets permission",
+        "RS256 and ES256, two unseen agents, stable subjects, case-distinct partitions, independent single-use IDs and fixed client inventory",
+        "resource servers enforce ownership, scope, audience and expiry on live bearer requests",
+        "independent denials for missing or unregistered targets, unavailable scope and unmatched or missing partition",
+        "required claims, time bounds, narrowing, bare presenter ID, audience shape, repeated target and concurrent single use",
+        "optional authenticated presentation preserves WIP owner, deployment format and WAG TTL",
+        "exact hook payload, marker, committed retry skips hook, ordinary denial and subsequent accepted retry",
+        "SQL restart preserves both WIP owners, ordinary token, resource authorization and consumed assertion",
+        "disable and re-enable preserve sibling ownership and invalidate earlier generations at introspection"
+      ]
+    },
+    {
+      "database": "postgres",
+      "format": "opaque",
+      "schemaStart": "fresh",
+      "enabled": true,
+      "scope": "list",
+      "omitAssertionAudience": true,
+      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / postgres / opaque / list / WAG enabled=true",
+      "databaseImage": "Database image sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a",
+      "checks": [
+        "both metadata documents match feature enablement",
+        "client credentials and ordinary RFC 7523 preserve client ownership and tickets permission",
+        "RS256 and ES256, two unseen agents, stable subjects, case-distinct partitions, independent single-use IDs and fixed client inventory",
+        "resource servers enforce ownership, scope, audience and expiry on live bearer requests",
+        "independent denials for missing or unregistered targets, unavailable scope and unmatched or missing partition",
+        "required claims, time bounds, narrowing, bare presenter ID, audience shape, repeated target and concurrent single use",
+        "optional authenticated presentation preserves WIP owner, deployment format and WAG TTL",
+        "exact hook payload, marker, committed retry skips hook, ordinary denial and subsequent accepted retry",
+        "SQL restart preserves both WIP owners, ordinary token, resource authorization and consumed assertion",
+        "disable and re-enable preserve sibling ownership and invalidate earlier generations at introspection"
+      ]
+    },
+    {
+      "database": "postgres",
+      "format": "opaque",
+      "schemaStart": "upgraded",
+      "enabled": true,
+      "scope": "list",
+      "omitAssertionAudience": true,
+      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / postgres / opaque / list / WAG enabled=true",
+      "baselineImage": "Pre-upgrade Hydra sha256:912c0fe661ed1c7449296e59affd22c1faea7ff9bb934df23f9f7281caff8aca",
+      "databaseImage": "Database image sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a",
+      "checks": [
+        "a token issued by the preceding Hydra binary remains client-owned after SQL upgrade",
+        "both metadata documents match feature enablement",
+        "client credentials and ordinary RFC 7523 preserve client ownership and tickets permission",
+        "RS256 and ES256, two unseen agents, stable subjects, case-distinct partitions, independent single-use IDs and fixed client inventory",
+        "resource servers enforce ownership, scope, audience and expiry on live bearer requests",
+        "independent denials for missing or unregistered targets, unavailable scope and unmatched or missing partition",
+        "required claims, time bounds, narrowing, bare presenter ID, audience shape, repeated target and concurrent single use",
+        "optional authenticated presentation preserves WIP owner, deployment format and WAG TTL",
+        "exact hook payload, marker, committed retry skips hook, ordinary denial and subsequent accepted retry",
+        "SQL restart preserves both WIP owners, ordinary token, resource authorization and consumed assertion",
+        "disable and re-enable preserve sibling ownership and invalidate earlier generations at introspection"
+      ]
+    },
+    {
+      "database": "postgres",
+      "format": "jwt",
+      "schemaStart": "fresh",
+      "enabled": true,
+      "scope": "list",
+      "omitAssertionAudience": true,
+      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / postgres / jwt / list / WAG enabled=true",
+      "databaseImage": "Database image sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a",
+      "checks": [
+        "both metadata documents match feature enablement",
+        "client credentials and ordinary RFC 7523 preserve client ownership and tickets permission",
+        "RS256 and ES256, two unseen agents, stable subjects, case-distinct partitions, independent single-use IDs and fixed client inventory",
+        "resource servers enforce ownership, scope, audience and expiry on live bearer requests",
+        "independent denials for missing or unregistered targets, unavailable scope and unmatched or missing partition",
+        "required claims, time bounds, narrowing, bare presenter ID, audience shape, repeated target and concurrent single use",
+        "optional authenticated presentation preserves WIP owner, deployment format and WAG TTL",
+        "exact hook payload, marker, committed retry skips hook, ordinary denial and subsequent accepted retry",
+        "SQL restart preserves both WIP owners, ordinary token, resource authorization and consumed assertion",
+        "disable and re-enable preserve sibling ownership and invalidate earlier generations at introspection"
+      ]
+    },
+    {
+      "database": "postgres",
+      "format": "jwt",
+      "schemaStart": "upgraded",
+      "enabled": true,
+      "scope": "list",
+      "omitAssertionAudience": true,
+      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / postgres / jwt / list / WAG enabled=true",
+      "baselineImage": "Pre-upgrade Hydra sha256:912c0fe661ed1c7449296e59affd22c1faea7ff9bb934df23f9f7281caff8aca",
+      "databaseImage": "Database image sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a",
+      "checks": [
+        "a token issued by the preceding Hydra binary remains client-owned after SQL upgrade",
+        "both metadata documents match feature enablement",
+        "client credentials and ordinary RFC 7523 preserve client ownership and tickets permission",
+        "RS256 and ES256, two unseen agents, stable subjects, case-distinct partitions, independent single-use IDs and fixed client inventory",
+        "resource servers enforce ownership, scope, audience and expiry on live bearer requests",
+        "independent denials for missing or unregistered targets, unavailable scope and unmatched or missing partition",
+        "required claims, time bounds, narrowing, bare presenter ID, audience shape, repeated target and concurrent single use",
+        "optional authenticated presentation preserves WIP owner, deployment format and WAG TTL",
+        "exact hook payload, marker, committed retry skips hook, ordinary denial and subsequent accepted retry",
+        "SQL restart preserves both WIP owners, ordinary token, resource authorization and consumed assertion",
+        "disable and re-enable preserve sibling ownership and invalidate earlier generations at introspection"
+      ]
+    },
+    {
+      "database": "mysql",
+      "format": "opaque",
+      "schemaStart": "fresh",
+      "enabled": true,
+      "scope": "list",
+      "omitAssertionAudience": true,
+      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / mysql / opaque / list / WAG enabled=true",
+      "databaseImage": "Database image sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b",
+      "checks": [
+        "both metadata documents match feature enablement",
+        "client credentials and ordinary RFC 7523 preserve client ownership and tickets permission",
+        "RS256 and ES256, two unseen agents, stable subjects, case-distinct partitions, independent single-use IDs and fixed client inventory",
+        "resource servers enforce ownership, scope, audience and expiry on live bearer requests",
+        "independent denials for missing or unregistered targets, unavailable scope and unmatched or missing partition",
+        "required claims, time bounds, narrowing, bare presenter ID, audience shape, repeated target and concurrent single use",
+        "optional authenticated presentation preserves WIP owner, deployment format and WAG TTL",
+        "exact hook payload, marker, committed retry skips hook, ordinary denial and subsequent accepted retry",
+        "SQL restart preserves both WIP owners, ordinary token, resource authorization and consumed assertion",
+        "disable and re-enable preserve sibling ownership and invalidate earlier generations at introspection"
+      ]
+    },
+    {
+      "database": "mysql",
+      "format": "opaque",
+      "schemaStart": "upgraded",
+      "enabled": true,
+      "scope": "list",
+      "omitAssertionAudience": true,
+      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / mysql / opaque / list / WAG enabled=true",
+      "baselineImage": "Pre-upgrade Hydra sha256:912c0fe661ed1c7449296e59affd22c1faea7ff9bb934df23f9f7281caff8aca",
+      "databaseImage": "Database image sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b",
+      "checks": [
+        "a token issued by the preceding Hydra binary remains client-owned after SQL upgrade",
+        "both metadata documents match feature enablement",
+        "client credentials and ordinary RFC 7523 preserve client ownership and tickets permission",
+        "RS256 and ES256, two unseen agents, stable subjects, case-distinct partitions, independent single-use IDs and fixed client inventory",
+        "resource servers enforce ownership, scope, audience and expiry on live bearer requests",
+        "independent denials for missing or unregistered targets, unavailable scope and unmatched or missing partition",
+        "required claims, time bounds, narrowing, bare presenter ID, audience shape, repeated target and concurrent single use",
+        "optional authenticated presentation preserves WIP owner, deployment format and WAG TTL",
+        "exact hook payload, marker, committed retry skips hook, ordinary denial and subsequent accepted retry",
+        "SQL restart preserves both WIP owners, ordinary token, resource authorization and consumed assertion",
+        "disable and re-enable preserve sibling ownership and invalidate earlier generations at introspection"
+      ]
+    },
+    {
+      "database": "mysql",
+      "format": "jwt",
+      "schemaStart": "fresh",
+      "enabled": true,
+      "scope": "list",
+      "omitAssertionAudience": true,
+      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / mysql / jwt / list / WAG enabled=true",
+      "databaseImage": "Database image sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b",
+      "checks": [
+        "both metadata documents match feature enablement",
+        "client credentials and ordinary RFC 7523 preserve client ownership and tickets permission",
+        "RS256 and ES256, two unseen agents, stable subjects, case-distinct partitions, independent single-use IDs and fixed client inventory",
+        "resource servers enforce ownership, scope, audience and expiry on live bearer requests",
+        "independent denials for missing or unregistered targets, unavailable scope and unmatched or missing partition",
+        "required claims, time bounds, narrowing, bare presenter ID, audience shape, repeated target and concurrent single use",
+        "optional authenticated presentation preserves WIP owner, deployment format and WAG TTL",
+        "exact hook payload, marker, committed retry skips hook, ordinary denial and subsequent accepted retry",
+        "SQL restart preserves both WIP owners, ordinary token, resource authorization and consumed assertion",
+        "disable and re-enable preserve sibling ownership and invalidate earlier generations at introspection"
+      ]
+    },
+    {
+      "database": "mysql",
+      "format": "jwt",
+      "schemaStart": "upgraded",
+      "enabled": true,
+      "scope": "list",
+      "omitAssertionAudience": true,
+      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / mysql / jwt / list / WAG enabled=true",
+      "baselineImage": "Pre-upgrade Hydra sha256:912c0fe661ed1c7449296e59affd22c1faea7ff9bb934df23f9f7281caff8aca",
+      "databaseImage": "Database image sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b",
+      "checks": [
+        "a token issued by the preceding Hydra binary remains client-owned after SQL upgrade",
+        "both metadata documents match feature enablement",
+        "client credentials and ordinary RFC 7523 preserve client ownership and tickets permission",
+        "RS256 and ES256, two unseen agents, stable subjects, case-distinct partitions, independent single-use IDs and fixed client inventory",
+        "resource servers enforce ownership, scope, audience and expiry on live bearer requests",
+        "independent denials for missing or unregistered targets, unavailable scope and unmatched or missing partition",
+        "required claims, time bounds, narrowing, bare presenter ID, audience shape, repeated target and concurrent single use",
+        "optional authenticated presentation preserves WIP owner, deployment format and WAG TTL",
+        "exact hook payload, marker, committed retry skips hook, ordinary denial and subsequent accepted retry",
+        "SQL restart preserves both WIP owners, ordinary token, resource authorization and consumed assertion",
+        "disable and re-enable preserve sibling ownership and invalidate earlier generations at introspection"
+      ]
+    },
+    {
+      "database": "cockroach",
+      "format": "opaque",
+      "schemaStart": "fresh",
+      "enabled": true,
+      "scope": "list",
+      "omitAssertionAudience": true,
+      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / cockroach / opaque / list / WAG enabled=true",
+      "databaseImage": "Database image sha256:3b206580feb921186f27ef37605b46652ae40150bfe54103c731c54eadf76841",
+      "checks": [
+        "both metadata documents match feature enablement",
+        "client credentials and ordinary RFC 7523 preserve client ownership and tickets permission",
+        "RS256 and ES256, two unseen agents, stable subjects, case-distinct partitions, independent single-use IDs and fixed client inventory",
+        "resource servers enforce ownership, scope, audience and expiry on live bearer requests",
+        "independent denials for missing or unregistered targets, unavailable scope and unmatched or missing partition",
+        "required claims, time bounds, narrowing, bare presenter ID, audience shape, repeated target and concurrent single use",
+        "optional authenticated presentation preserves WIP owner, deployment format and WAG TTL",
+        "exact hook payload, marker, committed retry skips hook, ordinary denial and subsequent accepted retry",
+        "SQL restart preserves both WIP owners, ordinary token, resource authorization and consumed assertion",
+        "disable and re-enable preserve sibling ownership and invalidate earlier generations at introspection"
+      ]
+    },
+    {
+      "database": "cockroach",
+      "format": "opaque",
+      "schemaStart": "upgraded",
+      "enabled": true,
+      "scope": "list",
+      "omitAssertionAudience": true,
+      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / cockroach / opaque / list / WAG enabled=true",
+      "baselineImage": "Pre-upgrade Hydra sha256:912c0fe661ed1c7449296e59affd22c1faea7ff9bb934df23f9f7281caff8aca",
+      "databaseImage": "Database image sha256:3b206580feb921186f27ef37605b46652ae40150bfe54103c731c54eadf76841",
+      "checks": [
+        "a token issued by the preceding Hydra binary remains client-owned after SQL upgrade",
+        "both metadata documents match feature enablement",
+        "client credentials and ordinary RFC 7523 preserve client ownership and tickets permission",
+        "RS256 and ES256, two unseen agents, stable subjects, case-distinct partitions, independent single-use IDs and fixed client inventory",
+        "resource servers enforce ownership, scope, audience and expiry on live bearer requests",
+        "independent denials for missing or unregistered targets, unavailable scope and unmatched or missing partition",
+        "required claims, time bounds, narrowing, bare presenter ID, audience shape, repeated target and concurrent single use",
+        "optional authenticated presentation preserves WIP owner, deployment format and WAG TTL",
+        "exact hook payload, marker, committed retry skips hook, ordinary denial and subsequent accepted retry",
+        "SQL restart preserves both WIP owners, ordinary token, resource authorization and consumed assertion",
+        "disable and re-enable preserve sibling ownership and invalidate earlier generations at introspection"
+      ]
+    },
+    {
+      "database": "cockroach",
+      "format": "jwt",
+      "schemaStart": "fresh",
+      "enabled": true,
+      "scope": "list",
+      "omitAssertionAudience": true,
+      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / cockroach / jwt / list / WAG enabled=true",
+      "databaseImage": "Database image sha256:3b206580feb921186f27ef37605b46652ae40150bfe54103c731c54eadf76841",
+      "checks": [
+        "both metadata documents match feature enablement",
+        "client credentials and ordinary RFC 7523 preserve client ownership and tickets permission",
+        "RS256 and ES256, two unseen agents, stable subjects, case-distinct partitions, independent single-use IDs and fixed client inventory",
+        "resource servers enforce ownership, scope, audience and expiry on live bearer requests",
+        "independent denials for missing or unregistered targets, unavailable scope and unmatched or missing partition",
+        "required claims, time bounds, narrowing, bare presenter ID, audience shape, repeated target and concurrent single use",
+        "optional authenticated presentation preserves WIP owner, deployment format and WAG TTL",
+        "exact hook payload, marker, committed retry skips hook, ordinary denial and subsequent accepted retry",
+        "SQL restart preserves both WIP owners, ordinary token, resource authorization and consumed assertion",
+        "disable and re-enable preserve sibling ownership and invalidate earlier generations at introspection"
+      ]
+    },
+    {
+      "database": "cockroach",
+      "format": "jwt",
+      "schemaStart": "upgraded",
+      "enabled": true,
+      "scope": "list",
+      "omitAssertionAudience": true,
+      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / cockroach / jwt / list / WAG enabled=true",
+      "baselineImage": "Pre-upgrade Hydra sha256:912c0fe661ed1c7449296e59affd22c1faea7ff9bb934df23f9f7281caff8aca",
+      "databaseImage": "Database image sha256:3b206580feb921186f27ef37605b46652ae40150bfe54103c731c54eadf76841",
+      "checks": [
+        "a token issued by the preceding Hydra binary remains client-owned after SQL upgrade",
+        "both metadata documents match feature enablement",
+        "client credentials and ordinary RFC 7523 preserve client ownership and tickets permission",
+        "RS256 and ES256, two unseen agents, stable subjects, case-distinct partitions, independent single-use IDs and fixed client inventory",
+        "resource servers enforce ownership, scope, audience and expiry on live bearer requests",
+        "independent denials for missing or unregistered targets, unavailable scope and unmatched or missing partition",
+        "required claims, time bounds, narrowing, bare presenter ID, audience shape, repeated target and concurrent single use",
+        "optional authenticated presentation preserves WIP owner, deployment format and WAG TTL",
+        "exact hook payload, marker, committed retry skips hook, ordinary denial and subsequent accepted retry",
+        "SQL restart preserves both WIP owners, ordinary token, resource authorization and consumed assertion",
+        "disable and re-enable preserve sibling ownership and invalidate earlier generations at introspection"
+      ]
+    },
+    {
+      "database": "sqlite",
+      "format": "opaque",
+      "enabled": false,
+      "schemaStart": "fresh",
+      "scope": "list",
+      "omitAssertionAudience": true,
+      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / sqlite / opaque / list / WAG enabled=false",
+      "checks": [
+        "both metadata documents match feature enablement",
+        "client credentials and ordinary RFC 7523 preserve client ownership and tickets permission",
+        "disabled profile hides WIP admin collection"
+      ]
+    },
+    {
+      "database": "sqlite",
+      "format": "jwt",
+      "enabled": false,
+      "schemaStart": "fresh",
+      "scope": "both",
+      "omitAssertionAudience": true,
+      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / sqlite / jwt / both / WAG enabled=false",
+      "checks": [
+        "both metadata documents match feature enablement",
+        "client credentials and ordinary RFC 7523 preserve client ownership and tickets permission",
+        "disabled profile hides WIP admin collection"
+      ]
+    },
+    {
+      "database": "sqlite",
+      "format": "jwt",
+      "enabled": false,
+      "schemaStart": "fresh",
+      "scope": "string",
+      "omitAssertionAudience": false,
+      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / sqlite / jwt / string / WAG enabled=false",
+      "checks": [
+        "both metadata documents match feature enablement",
+        "client credentials and ordinary RFC 7523 preserve client ownership and tickets permission",
+        "disabled profile hides WIP admin collection"
+      ]
+    },
+    {
+      "database": "sqlite",
+      "format": "jwt",
+      "enabled": true,
+      "schemaStart": "fresh",
+      "scope": "both",
+      "omitAssertionAudience": true,
+      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / sqlite / jwt / both / WAG enabled=true",
+      "checks": [
+        "both metadata documents match feature enablement",
+        "client credentials and ordinary RFC 7523 preserve client ownership and tickets permission",
+        "RS256 and ES256, two unseen agents, stable subjects, case-distinct partitions, independent single-use IDs and fixed client inventory",
+        "resource servers enforce ownership, scope, audience and expiry on live bearer requests",
+        "independent denials for missing or unregistered targets, unavailable scope and unmatched or missing partition",
+        "required claims, time bounds, narrowing, bare presenter ID, audience shape, repeated target and concurrent single use",
+        "optional authenticated presentation preserves WIP owner, deployment format and WAG TTL",
+        "exact hook payload, marker, committed retry skips hook, ordinary denial and subsequent accepted retry",
+        "SQL restart preserves both WIP owners, ordinary token, resource authorization and consumed assertion",
+        "disable and re-enable preserve sibling ownership and invalidate earlier generations at introspection"
+      ]
+    },
+    {
+      "database": "sqlite",
+      "format": "jwt",
+      "enabled": true,
+      "schemaStart": "fresh",
+      "scope": "string",
+      "omitAssertionAudience": false,
+      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / sqlite / jwt / string / WAG enabled=true",
+      "checks": [
+        "both metadata documents match feature enablement",
+        "client credentials and ordinary RFC 7523 preserve client ownership and tickets permission",
+        "RS256 and ES256, two unseen agents, stable subjects, case-distinct partitions, independent single-use IDs and fixed client inventory",
+        "resource servers enforce ownership, scope, audience and expiry on live bearer requests",
+        "independent denials for missing or unregistered targets, unavailable scope and unmatched or missing partition",
+        "required claims, time bounds, narrowing, bare presenter ID, audience shape, repeated target and concurrent single use",
+        "optional authenticated presentation preserves WIP owner, deployment format and WAG TTL",
+        "exact hook payload, marker, committed retry skips hook, ordinary denial and subsequent accepted retry",
+        "SQL restart preserves both WIP owners, ordinary token, resource authorization and consumed assertion",
+        "disable and re-enable preserve sibling ownership and invalidate earlier generations at introspection"
+      ]
+    }
+  ]
+}

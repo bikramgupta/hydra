@@ -1,0 +1,67 @@
+x-hydra: &hydra
+  image: ${WAG_IMAGE:?supply a local WAG-enabled Hydra image}
+  pull_policy: never
+  logging: {driver: none}
+  volumes: [sqlite:/tmp]
+  environment:
+    DSN: ${DSN:?}
+    SECRETS_SYSTEM: ${SECRETS_SYSTEM:?}
+    URLS_SELF_ISSUER: http://127.0.0.1:${WAG_PUBLIC_PORT}/
+    OAUTH2_GRANT_WAG_ENABLED: "${WAG_ENABLED}"
+    TTL_WAG_ACCESS_TOKEN: 120s
+    OAUTH2_GRANT_WAG_MAX_ASSERTION_LIFESPAN: 5m
+    OAUTH2_EXPOSE_INTERNAL_ERRORS: "false"
+    OAUTH2_GRANT_JWT_OMIT_ASSERTION_AUDIENCE: "${WAG_OMIT_ASSERTION_AUDIENCE:-true}"
+    OAUTH2_CLIENT_CREDENTIALS_DEFAULT_GRANT_ALLOWED_SCOPE: "true"
+    STRATEGIES_ACCESS_TOKEN: ${WAG_FORMAT}
+    STRATEGIES_JWT_SCOPE_CLAIM: ${WAG_SCOPE_FORMAT}
+    OAUTH2_TOKEN_HOOK: '{"url":"http://127.0.0.1:18765/hook"}'
+    SQA_OPT_OUT: "true"
+
+services:
+  hook:
+    image: node@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498
+    command: [node, /fixture.mjs]
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:18765/status').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+    ports:
+      - "127.0.0.1:${WAG_PUBLIC_PORT}:4444"
+      - "127.0.0.1:${WAG_ADMIN_PORT}:4445"
+      - "127.0.0.1:${WAG_HOOK_PORT}:18765"
+    logging: {driver: none}
+  migrate:
+    <<: *hydra
+    command: [migrate, sql, up, -e, --yes]
+  hydra:
+    <<: *hydra
+    network_mode: service:hook
+    command: [serve, all, --dev]
+  postgres:
+    image: postgres@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
+    environment: {POSTGRES_USER: hydra, POSTGRES_DB: hydra, POSTGRES_PASSWORD: "${DATABASE_PASSWORD:?}"}
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, hydra]
+      interval: 2s
+      timeout: 3s
+      retries: 90
+  mysql:
+    image: mysql@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b
+    environment: {MYSQL_USER: hydra, MYSQL_DATABASE: hydra, MYSQL_PASSWORD: "${DATABASE_PASSWORD}", MYSQL_RANDOM_ROOT_PASSWORD: "yes"}
+    logging: {driver: none}
+    healthcheck:
+      test: [CMD, mysqladmin, ping, -h, 127.0.0.1, --silent]
+      interval: 2s
+      timeout: 3s
+      retries: 90
+  cockroach:
+    image: ${WAG_COCKROACH_IMAGE:-cockroachdb/cockroach:latest-v25.4}
+    command: [start-single-node, --insecure]
+    healthcheck:
+      test: [CMD, cockroach, node, status, --insecure]
+      interval: 2s
+      timeout: 4s
+      retries: 90
+volumes: {sqlite: {}}
