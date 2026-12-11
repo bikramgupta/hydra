@@ -288,7 +288,11 @@ func (mb *MigrationBox) UpTo(ctx context.Context, step int) (applied int, err er
 		// multiple parallel tests from corrupting the template:
 		// os.Rename is atomic on the same filesystem, so the last writer
 		// wins with valid content and no reader ever sees a partial file.
-		if isOnDiskSQLite && step <= 0 && !mb.disableGoldenDatabase && applied > 0 {
+		// Also require that this run applied every migration, i.e. it started
+		// from an empty schema. A run that re-applies migrations after a
+		// partial down migration would otherwise snapshot the caller's
+		// test data into the shared template.
+		if isOnDiskSQLite && step <= 0 && !mb.disableGoldenDatabase && applied > 0 && applied == len(mfs) {
 			templatePath := mb.sqliteTemplatePath()
 			tmp, err := os.CreateTemp(filepath.Dir(templatePath), ".sqlite-template-*.sqlite")
 			if err != nil {

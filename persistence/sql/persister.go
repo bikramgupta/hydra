@@ -6,6 +6,7 @@ package sql
 import (
 	"context"
 	"reflect"
+	"time"
 
 	"github.com/gofrs/uuid"
 
@@ -52,6 +53,7 @@ type (
 		c           *pop.Connection
 		fallbackNID uuid.UUID
 		d           baseDependencies
+		wagClock    func() time.Time
 	}
 	baseDependencies interface {
 		logrusx.Provider
@@ -133,4 +135,15 @@ func (p *BasePersister) mustSetNetwork(ctx context.Context, v interface{}) {
 
 func (p *BasePersister) Transaction(ctx context.Context, f func(ctx context.Context, c *pop.Connection) error) error {
 	return popx.Transaction(ctx, p.c, f)
+}
+
+func (p *BasePersister) SetWAGClock(fn func() time.Time) {
+	p.wagClock = fn
+}
+
+func (p *BasePersister) wagNow() time.Time {
+	if p.wagClock != nil {
+		return p.wagClock().UTC()
+	}
+	return time.Now().UTC()
 }

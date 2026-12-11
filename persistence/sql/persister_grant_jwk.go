@@ -75,21 +75,35 @@ func (p *Persister) CreateGrant(ctx context.Context, g trust.Grant, publicKey jo
 	ctx, span := p.r.Tracer(ctx).Tracer().Start(ctx, "persistence.sql.CreateGrant")
 	defer otelx.End(span, &err)
 
-	return p.Transaction(ctx, func(ctx context.Context, c *pop.Connection) error {
+	err = p.Transaction(ctx, func(ctx context.Context, c *pop.Connection) error {
+		owner, err := p.lockWAGIssuer(ctx, g.Issuer, "legacy")
+		if err != nil {
+			return err
+		}
+		if owner.Family != "legacy" {
+			return wagConflict("Issuer belongs to the workload trust family.")
+		}
+		// Retain a conservative drain bound even when the legacy janitor removes
+		// the last assertion grant without an explicit administrative delete.
+		until := g.ExpiresAt.Add(p.r.Config().GetJWTMaxDuration(ctx)).Unix() + 1
+		if err = c.RawQuery("UPDATE hydra_wag_issuer SET drain_until=CASE WHEN drain_until > ? THEN drain_until ELSE ? END WHERE nid=? AND issuer=?", until, until, p.NetworkID(ctx), g.Issuer).Exec(); err != nil {
+			return err
+		}
 		// add key, if it doesn't exist
 		if _, err := p.d.KeyManager().GetKey(ctx, g.PublicKey.Set, g.PublicKey.KeyID); err != nil {
 			if !errors.Is(err, sqlcon.ErrNoRows()) {
-				return sqlcon.HandleError(err)
+				return err
 			}
 
 			if err = p.d.KeyManager().AddKey(ctx, g.PublicKey.Set, &publicKey); err != nil {
-				return sqlcon.HandleError(err)
+				return err
 			}
 		}
 
 		data := SQLGrant{}.fromGrant(g)
-		return sqlcon.HandleError(p.CreateWithNetwork(ctx, &data))
+		return p.CreateWithNetwork(ctx, &data)
 	})
+	return handleWAGError(err)
 }
 
 // GetConcreteGrant implements GrantManager
@@ -171,6 +185,9 @@ func (p *Persister) FlushInactiveGrants(ctx context.Context, notAfter time.Time,
 func (p *Persister) GetPublicKey(ctx context.Context, issuer string, subject string, keyId string) (_ *jose.JSONWebKey, err error) {
 	ctx, span := p.r.Tracer(ctx).Tracer().Start(ctx, "persistence.sql.GetPublicKey")
 	defer otelx.End(span, &err)
+	if err = p.legacyIssuerAllowed(ctx, issuer); err != nil {
+		return nil, err
+	}
 
 	tableName := SQLGrant{}.TableName()
 	// This @index hint is CockroachDB-only; PostgreSQL and YugabyteDB use the
@@ -201,6 +218,9 @@ func (p *Persister) GetPublicKey(ctx context.Context, issuer string, subject str
 func (p *Persister) GetPublicKeys(ctx context.Context, issuer string, subject string) (_ *jose.JSONWebKeySet, err error) {
 	ctx, span := p.r.Tracer(ctx).Tracer().Start(ctx, "persistence.sql.GetPublicKeys")
 	defer otelx.End(span, &err)
+	if err = p.legacyIssuerAllowed(ctx, issuer); err != nil {
+		return nil, err
+	}
 
 	q := p.QueryWithNetwork(ctx)
 	expiresAt := "expires_at > NOW()"
@@ -263,6 +283,9 @@ func (p *Persister) GetPublicKeys(ctx context.Context, issuer string, subject st
 func (p *Persister) GetPublicKeyScopes(ctx context.Context, issuer string, subject string, keyId string) (_ []string, err error) {
 	ctx, span := p.r.Tracer(ctx).Tracer().Start(ctx, "persistence.sql.GetPublicKeyScopes")
 	defer otelx.End(span, &err)
+	if err = p.legacyIssuerAllowed(ctx, issuer); err != nil {
+		return nil, err
+	}
 
 	tableName := SQLGrant{}.TableName()
 	// This @index hint is CockroachDB-only; PostgreSQL and YugabyteDB use the

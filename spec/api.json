@@ -68,7 +68,7 @@
         "type": "object"
       },
       "DefaultError": {
-        "description": "From https://go.dev/wiki/CodeReviewComments#receiver-type:\n\u003e Can function or methods, either concurrently or when called from this method, be mutating the receiver? A value type creates a copy of the receiver when the method is invoked, so outside updates will not be applied to this receiver. If changes must be visible in the original receiver, the receiver must be a pointer.\n\u003e If the receiver is a struct, array or slice and any of its elements is a pointer to something that might be mutating,\n\u003e prefer a pointer receiver, as it will make the intention clearer to the reader.\n\u003e Don’t mix receiver types. Choose either pointers or struct types for all available methods.",
+        "description": "From https://go.dev/wiki/CodeReviewComments#receiver-type:\n> Can function or methods, either concurrently or when called from this method, be mutating the receiver? A value type creates a copy of the receiver when the method is invoked, so outside updates will not be applied to this receiver. If changes must be visible in the original receiver, the receiver must be a pointer.\n> If the receiver is a struct, array or slice and any of its elements is a pointer to something that might be mutating,\n> prefer a pointer receiver, as it will make the intention clearer to the reader.\n> Don’t mix receiver types. Choose either pointers or struct types for all available methods.",
         "title": "DefaultError is not safe to shallow copy because it contains\nfields which are not value types, e.g. maps.\nA shallow copy would inadvertently share these underlying fields,\nleading to incorrect behavior and data races in a concurrent context.\nConsequently, all methods take the type by pointer and not by value."
       },
       "DeviceUserAuthRequest": {
@@ -305,6 +305,33 @@
           "alg",
           "use",
           "kid"
+        ],
+        "type": "object"
+      },
+      "createWorkloadIdentityProvider": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "issuer": {
+            "type": "string"
+          },
+          "jwks": {
+            "$ref": "#/components/schemas/jsonWebKeySet"
+          },
+          "policy": {
+            "items": {
+              "$ref": "#/components/schemas/workloadIdentityTarget"
+            },
+            "type": "array"
+          },
+          "selector": {
+            "$ref": "#/components/schemas/workloadIdentitySelector"
+          }
+        },
+        "required": [
+          "issuer",
+          "policy"
         ],
         "type": "object"
       },
@@ -704,10 +731,10 @@
         "type": "object"
       },
       "keysetPaginationResponseHeaders": {
-        "description": "The `Link` HTTP header contains multiple links (`first`, `next`) formatted as:\n`\u003chttps://{project-slug}.projects.oryapis.com/admin/sessions?page_size=250\u0026page_token=\u003e; rel=\"first\"`\n\nFor details on pagination please head over to the [pagination documentation](https://www.ory.com/docs/ecosystem/api-design#pagination).",
+        "description": "The `Link` HTTP header contains multiple links (`first`, `next`) formatted as:\n`<https://{project-slug}.projects.oryapis.com/admin/sessions?page_size=250&page_token=>; rel=\"first\"`\n\nFor details on pagination please head over to the [pagination documentation](https://www.ory.com/docs/ecosystem/api-design#pagination).",
         "properties": {
           "link": {
-            "description": "The Link HTTP Header\n\nThe `Link` header contains a comma-delimited list of links to the following pages:\n\nfirst: The first page of results.\nnext: The next page of results.\n\nPages are omitted if they do not exist. For example, if there is no next page, the `next` link is omitted. Examples:\n\n\u003c/admin/sessions?page_size=250\u0026page_token={last_item_uuid}; rel=\"first\",/admin/sessions?page_size=250\u0026page_token=\u003e; rel=\"next\"",
+            "description": "The Link HTTP Header\n\nThe `Link` header contains a comma-delimited list of links to the following pages:\n\nfirst: The first page of results.\nnext: The next page of results.\n\nPages are omitted if they do not exist. For example, if there is no next page, the `next` link is omitted. Examples:\n\n</admin/sessions?page_size=250&page_token={last_item_uuid}; rel=\"first\",/admin/sessions?page_size=250&page_token=>; rel=\"next\"",
             "type": "string"
           }
         },
@@ -1025,7 +1052,7 @@
             "$ref": "#/components/schemas/JSONRawMessage"
           },
           "login_challenge": {
-            "description": "LoginChallenge is the login challenge this consent challenge belongs to. It can be used to associate\na login and consent request in the login \u0026 consent app.",
+            "description": "LoginChallenge is the login challenge this consent challenge belongs to. It can be used to associate\na login and consent request in the login & consent app.",
             "type": "string"
           },
           "login_session_id": {
@@ -1071,7 +1098,7 @@
       "oAuth2ConsentRequestOpenIDConnectContext": {
         "properties": {
           "acr_values": {
-            "description": "ACRValues is the Authentication AuthorizationContext Class Reference requested in the OAuth 2.0 Authorization request.\nIt is a parameter defined by OpenID Connect and expresses which level of authentication (e.g. 2FA) is required.\n\nOpenID Connect defines it as follows:\n\u003e Requested Authentication AuthorizationContext Class Reference values. Space-separated string that specifies the acr values\nthat the Authorization Server is being requested to use for processing this Authentication Request, with the\nvalues appearing in order of preference. The Authentication AuthorizationContext Class satisfied by the authentication\nperformed is returned as the acr Claim Value, as specified in Section 2. The acr Claim is requested as a\nVoluntary Claim by this parameter.",
+            "description": "ACRValues is the Authentication AuthorizationContext Class Reference requested in the OAuth 2.0 Authorization request.\nIt is a parameter defined by OpenID Connect and expresses which level of authentication (e.g. 2FA) is required.\n\nOpenID Connect defines it as follows:\n> Requested Authentication AuthorizationContext Class Reference values. Space-separated string that specifies the acr values\nthat the Authorization Server is being requested to use for processing this Authentication Request, with the\nvalues appearing in order of preference. The Authentication AuthorizationContext Class satisfied by the authentication\nperformed is returned as the acr Claim Value, as specified in Section 2. The acr Claim is requested as a\nVoluntary Claim by this parameter.",
             "items": {
               "type": "string"
             },
@@ -1625,7 +1652,7 @@
         "type": "object"
       },
       "tokenPaginationRequestParameters": {
-        "description": "The `Link` HTTP header contains multiple links (`first`, `next`, `last`, `previous`) formatted as:\n`\u003chttps://{project-slug}.projects.oryapis.com/admin/clients?page_size={limit}\u0026page_token={offset}\u003e; rel=\"{page}\"`\n\nFor details on pagination please head over to the [pagination documentation](https://www.ory.com/docs/ecosystem/api-design#pagination).",
+        "description": "The `Link` HTTP header contains multiple links (`first`, `next`, `last`, `previous`) formatted as:\n`<https://{project-slug}.projects.oryapis.com/admin/clients?page_size={limit}&page_token={offset}>; rel=\"{page}\"`\n\nFor details on pagination please head over to the [pagination documentation](https://www.ory.com/docs/ecosystem/api-design#pagination).",
         "properties": {
           "page_size": {
             "default": 250,
@@ -1644,10 +1671,10 @@
         "type": "object"
       },
       "tokenPaginationResponseHeaders": {
-        "description": "The `Link` HTTP header contains multiple links (`first`, `next`, `last`, `previous`) formatted as:\n`\u003chttps://{project-slug}.projects.oryapis.com/admin/clients?page_size={limit}\u0026page_token={offset}\u003e; rel=\"{page}\"`\n\nFor details on pagination please head over to the [pagination documentation](https://www.ory.com/docs/ecosystem/api-design#pagination).",
+        "description": "The `Link` HTTP header contains multiple links (`first`, `next`, `last`, `previous`) formatted as:\n`<https://{project-slug}.projects.oryapis.com/admin/clients?page_size={limit}&page_token={offset}>; rel=\"{page}\"`\n\nFor details on pagination please head over to the [pagination documentation](https://www.ory.com/docs/ecosystem/api-design#pagination).",
         "properties": {
           "link": {
-            "description": "The Link HTTP Header\n\nThe `Link` header contains a comma-delimited list of links to the following pages:\n\nfirst: The first page of results.\nnext: The next page of results.\nprev: The previous page of results.\nlast: The last page of results.\n\nPages are omitted if they do not exist. For example, if there is no next page, the `next` link is omitted. Examples:\n\n\u003c/clients?page_size=5\u0026page_token=0\u003e; rel=\"first\",\u003c/clients?page_size=5\u0026page_token=15\u003e; rel=\"next\",\u003c/clients?page_size=5\u0026page_token=5\u003e; rel=\"prev\",\u003c/clients?page_size=5\u0026page_token=20\u003e; rel=\"last\"",
+            "description": "The Link HTTP Header\n\nThe `Link` header contains a comma-delimited list of links to the following pages:\n\nfirst: The first page of results.\nnext: The next page of results.\nprev: The previous page of results.\nlast: The last page of results.\n\nPages are omitted if they do not exist. For example, if there is no next page, the `next` link is omitted. Examples:\n\n</clients?page_size=5&page_token=0>; rel=\"first\",</clients?page_size=5&page_token=15>; rel=\"next\",</clients?page_size=5&page_token=5>; rel=\"prev\",</clients?page_size=5&page_token=20>; rel=\"last\"",
             "type": "string"
           },
           "x-total-count": {
@@ -1657,6 +1684,25 @@
           }
         },
         "title": "Pagination Response Header",
+        "type": "object"
+      },
+      "transferWorkloadIdentityIssuer": {
+        "properties": {
+          "family": {
+            "enum": [
+              "wag",
+              "legacy"
+            ],
+            "type": "string"
+          },
+          "issuer": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "issuer",
+          "family"
+        ],
         "type": "object"
       },
       "trustOAuth2JwtGrantIssuer": {
@@ -1778,6 +1824,23 @@
       "unexpectedError": {
         "type": "string"
       },
+      "updateWorkloadIdentityProvider": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "policy": {
+            "items": {
+              "$ref": "#/components/schemas/workloadIdentityTarget"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "policy"
+        ],
+        "type": "object"
+      },
       "verifiableCredentialPrimingResponse": {
         "properties": {
           "c_nonce": {
@@ -1859,6 +1922,131 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "workloadIdentityIssuer": {
+        "properties": {
+          "issuer": {
+            "type": "string"
+          },
+          "jwks": {
+            "$ref": "#/components/schemas/jsonWebKeySet"
+          },
+          "key_generation": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "issuer",
+          "jwks",
+          "key_generation"
+        ],
+        "type": "object"
+      },
+      "workloadIdentityProvider": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "generation": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "issued_at_floor": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "issuer": {
+            "type": "string"
+          },
+          "key_generation": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "policy": {
+            "items": {
+              "$ref": "#/components/schemas/workloadIdentityTarget"
+            },
+            "type": "array"
+          },
+          "selector": {
+            "$ref": "#/components/schemas/workloadIdentitySelector"
+          },
+          "version": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "issuer",
+          "policy",
+          "enabled",
+          "version",
+          "generation",
+          "issued_at_floor",
+          "key_generation"
+        ],
+        "type": "object"
+      },
+      "workloadIdentityRule": {
+        "properties": {
+          "claim": {
+            "type": "string"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "claim",
+          "value",
+          "scopes"
+        ],
+        "type": "object"
+      },
+      "workloadIdentitySelector": {
+        "properties": {
+          "claim": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "claim",
+          "value"
+        ],
+        "type": "object"
+      },
+      "workloadIdentityTarget": {
+        "properties": {
+          "resource": {
+            "type": "string"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/workloadIdentityRule"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "resource",
+          "rules"
+        ],
         "type": "object"
       }
     },
@@ -3665,6 +3853,330 @@
         "x-ory-ratelimit-bucket": "hydra-admin-medium"
       }
     },
+    "/admin/workload-identity-providers": {
+      "get": {
+        "description": "Lists workload identity provider registrations in the active network.",
+        "operationId": "listWorkloadIdentityProviders",
+        "parameters": [
+          {
+            "description": "Maximum number of workload identity providers to return.",
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "default": 100,
+              "format": "int64",
+              "maximum": 500,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Pagination cursor returned in the Link header.",
+            "in": "query",
+            "name": "page_token",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/workloadIdentityProvider"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "workloadIdentityProviders"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/genericError"
+                }
+              }
+            },
+            "description": "genericError"
+          }
+        },
+        "summary": "List Workload Identity Providers",
+        "tags": [
+          "oAuth2"
+        ],
+        "x-ory-ratelimit-bucket": "hydra-admin-medium"
+      },
+      "post": {
+        "description": "Registers a workload identity provider trust partition and resource authorization policy.",
+        "operationId": "createWorkloadIdentityProvider",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/createWorkloadIdentityProvider"
+              }
+            }
+          },
+          "required": true,
+          "x-originalParamName": "Body"
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/workloadIdentityProvider"
+                }
+              }
+            },
+            "description": "workloadIdentityProvider"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/genericError"
+                }
+              }
+            },
+            "description": "genericError"
+          }
+        },
+        "summary": "Create Workload Identity Provider",
+        "tags": [
+          "oAuth2"
+        ],
+        "x-ory-ratelimit-bucket": "hydra-admin-low"
+      }
+    },
+    "/admin/workload-identity-providers/transfer": {
+      "post": {
+        "description": "Transfers an issuer between the workload and legacy trust families after all registrations are removed and outstanding assertions have drained.",
+        "operationId": "transferWorkloadIdentityIssuer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/transferWorkloadIdentityIssuer"
+              }
+            }
+          },
+          "required": true,
+          "x-originalParamName": "Body"
+        },
+        "responses": {
+          "204": {
+            "$ref": "#/components/responses/emptyResponse"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/genericError"
+                }
+              }
+            },
+            "description": "genericError"
+          }
+        },
+        "summary": "Transfer Workload Issuer Trust Family",
+        "tags": [
+          "oAuth2"
+        ],
+        "x-ory-ratelimit-bucket": "hydra-admin-low"
+      }
+    },
+    "/admin/workload-identity-providers/{id}": {
+      "delete": {
+        "description": "Deletes a workload identity provider registration.",
+        "operationId": "deleteWorkloadIdentityProvider",
+        "parameters": [
+          {
+            "description": "Workload Identity Provider ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "$ref": "#/components/responses/emptyResponse"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/genericError"
+                }
+              }
+            },
+            "description": "genericError"
+          }
+        },
+        "summary": "Delete Workload Identity Provider",
+        "tags": [
+          "oAuth2"
+        ],
+        "x-ory-ratelimit-bucket": "hydra-admin-low"
+      },
+      "get": {
+        "description": "Gets a workload identity provider registration by ID.",
+        "operationId": "getWorkloadIdentityProvider",
+        "parameters": [
+          {
+            "description": "Workload Identity Provider ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/workloadIdentityProvider"
+                }
+              }
+            },
+            "description": "workloadIdentityProvider"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/genericError"
+                }
+              }
+            },
+            "description": "genericError"
+          }
+        },
+        "summary": "Get Workload Identity Provider",
+        "tags": [
+          "oAuth2"
+        ],
+        "x-ory-ratelimit-bucket": "hydra-admin-medium"
+      },
+      "put": {
+        "description": "Updates policy or enablement state of an existing workload identity provider registration.",
+        "operationId": "updateWorkloadIdentityProvider",
+        "parameters": [
+          {
+            "description": "Workload Identity Provider ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/updateWorkloadIdentityProvider"
+              }
+            }
+          },
+          "required": true,
+          "x-originalParamName": "Body"
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/workloadIdentityProvider"
+                }
+              }
+            },
+            "description": "workloadIdentityProvider"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/genericError"
+                }
+              }
+            },
+            "description": "genericError"
+          }
+        },
+        "summary": "Update Workload Identity Provider",
+        "tags": [
+          "oAuth2"
+        ],
+        "x-ory-ratelimit-bucket": "hydra-admin-low"
+      }
+    },
+    "/admin/workload-identity-providers/{id}/keys": {
+      "put": {
+        "description": "Replaces the public verification JWKS for the issuer shared by this workload identity provider.",
+        "operationId": "rotateWorkloadIdentityProviderKeys",
+        "parameters": [
+          {
+            "description": "Workload Identity Provider ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/jsonWebKeySet"
+              }
+            }
+          },
+          "required": true,
+          "x-originalParamName": "Body"
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/workloadIdentityIssuer"
+                }
+              }
+            },
+            "description": "workloadIdentityIssuer"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/genericError"
+                }
+              }
+            },
+            "description": "genericError"
+          }
+        },
+        "summary": "Rotate Workload Identity Provider Issuer Keys",
+        "tags": [
+          "oAuth2"
+        ],
+        "x-ory-ratelimit-bucket": "hydra-admin-low"
+      }
+    },
     "/credentials": {
       "post": {
         "description": "This endpoint creates a verifiable credential that attests that the user\nauthenticated with the provided access token owns a certain public/private key\npair.\n\nMore information can be found at\nhttps://openid.net/specs/openid-connect-userinfo-vc-1_0.html.",
@@ -4125,7 +4637,7 @@
     },
     "/oauth2/sessions/logout": {
       "get": {
-        "description": "This endpoint initiates and completes user logout at the Ory OAuth2 \u0026 OpenID provider and initiates OpenID Connect Front- / Back-channel logout:\n\nhttps://openid.net/specs/openid-connect-frontchannel-1_0.html\nhttps://openid.net/specs/openid-connect-backchannel-1_0.html\n\nBack-channel logout is performed asynchronously and does not affect logout flow.",
+        "description": "This endpoint initiates and completes user logout at the Ory OAuth2 & OpenID provider and initiates OpenID Connect Front- / Back-channel logout:\n\nhttps://openid.net/specs/openid-connect-frontchannel-1_0.html\nhttps://openid.net/specs/openid-connect-backchannel-1_0.html\n\nBack-channel logout is performed asynchronously and does not affect logout flow.",
         "operationId": "revokeOidcSession",
         "responses": {
           "302": {

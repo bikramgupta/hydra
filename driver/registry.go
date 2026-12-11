@@ -20,6 +20,7 @@ import (
 	"github.com/ory/hydra/v2/jwk"
 	"github.com/ory/hydra/v2/oauth2"
 	"github.com/ory/hydra/v2/oauth2/trust"
+	"github.com/ory/hydra/v2/oauth2/wag"
 	"github.com/ory/hydra/v2/persistence"
 	"github.com/ory/hydra/v2/x"
 	"github.com/ory/pop/v6"
@@ -41,6 +42,7 @@ type registry interface {
 	consent.Registry
 	jwk.Registry
 	trust.Registry
+	WAGStore() wag.Store
 	oauth2.Registry
 	otelx.Provider
 	x.NetworkProvider
