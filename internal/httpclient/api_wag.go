@@ -215,6 +215,36 @@ func (a *OAuth2APIService) DeleteWorkloadIdentityProviderExecute(r ApiDeleteWork
 	return a.execWAGJSON(r.ctx, http.MethodDelete, path, nil, nil, nil)
 }
 
+type ApiRevokeWorkloadIdentityProviderSubjectTokensRequest struct {
+	ctx        context.Context
+	ApiService *OAuth2APIService
+	id         string
+	subject    *string
+}
+
+// Subject is the workload subject (the assertion's sub claim).
+func (r ApiRevokeWorkloadIdentityProviderSubjectTokensRequest) Subject(subject string) ApiRevokeWorkloadIdentityProviderSubjectTokensRequest {
+	r.subject = &subject
+	return r
+}
+
+func (r ApiRevokeWorkloadIdentityProviderSubjectTokensRequest) Execute() (*http.Response, error) {
+	return r.ApiService.RevokeWorkloadIdentityProviderSubjectTokensExecute(r)
+}
+
+// RevokeWorkloadIdentityProviderSubjectTokens revokes every access token one workload holds under a registration.
+func (a *OAuth2APIService) RevokeWorkloadIdentityProviderSubjectTokens(ctx context.Context, id string) ApiRevokeWorkloadIdentityProviderSubjectTokensRequest {
+	return ApiRevokeWorkloadIdentityProviderSubjectTokensRequest{ctx: ctx, ApiService: a, id: id}
+}
+
+func (a *OAuth2APIService) RevokeWorkloadIdentityProviderSubjectTokensExecute(r ApiRevokeWorkloadIdentityProviderSubjectTokensRequest) (*http.Response, error) {
+	if r.subject == nil {
+		return nil, reportError("subject is required and must be specified")
+	}
+	path := strings.ReplaceAll("/admin/workload-identity-providers/{id}/tokens", "{id}", url.PathEscape(parameterValueToString(r.id, "id")))
+	return a.execWAGJSON(r.ctx, http.MethodDelete, path, url.Values{"subject": {*r.subject}}, nil, nil)
+}
+
 type ApiRotateWorkloadIdentityProviderKeysRequest struct {
 	ctx        context.Context
 	ApiService *OAuth2APIService

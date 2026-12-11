@@ -73,6 +73,11 @@ var (
 		DescriptionField: "The authorization server does not support obtaining a response using this response mode.",
 		CodeField:        http.StatusBadRequest,
 	}
+	ErrInvalidTarget = &RFC6749Error{
+		DescriptionField: "The requested resource is missing, invalid, or unauthorized.",
+		ErrorField:       "invalid_target",
+		CodeField:        http.StatusBadRequest,
+	}
 	ErrInvalidScope = &RFC6749Error{
 		ErrorField:       errInvalidScopeName,
 		DescriptionField: "The requested scope is invalid, unknown, or malformed.",
@@ -271,6 +276,7 @@ const (
 type (
 	RFC6749Error struct {
 		ErrorField       string
+		URIField         string
 		DescriptionField string
 		HintField        string
 		CodeField        int
@@ -336,6 +342,12 @@ func (e *RFC6749Error) Wrap(err error) {
 
 func (e RFC6749Error) WithWrap(cause error) *RFC6749Error {
 	e.cause = cause
+	return &e
+}
+
+// WithURI attaches an operator-configured help URI to the public error.
+func (e RFC6749Error) WithURI(uri string) *RFC6749Error {
+	e.URIField = uri
 	return &e
 }
 
@@ -486,6 +498,7 @@ func (e *RFC6749Error) GetDescription() string {
 // RFC6749ErrorJson is a helper struct for JSON encoding/decoding of RFC6749Error.
 type RFC6749ErrorJson struct {
 	Name        string `json:"error"`
+	URI         string `json:"error_uri,omitempty"`
 	Description string `json:"error_description"`
 	Hint        string `json:"error_hint,omitempty"`
 	Code        int    `json:"status_code,omitempty"`
@@ -500,6 +513,7 @@ func (e *RFC6749Error) UnmarshalJSON(b []byte) error {
 	}
 
 	e.ErrorField = data.Name
+	e.URIField = data.URI
 	e.CodeField = data.Code
 	e.DescriptionField = data.Description
 
@@ -516,6 +530,7 @@ func (e RFC6749Error) MarshalJSON() ([]byte, error) {
 	if !e.useLegacyFormat {
 		return json.Marshal(&RFC6749ErrorJson{
 			Name:        e.ErrorField,
+			URI:         e.URIField,
 			Description: e.GetDescription(),
 		})
 	}
@@ -527,6 +542,7 @@ func (e RFC6749Error) MarshalJSON() ([]byte, error) {
 
 	return json.Marshal(&RFC6749ErrorJson{
 		Name:        e.ErrorField,
+		URI:         e.URIField,
 		Description: e.DescriptionField,
 		Hint:        e.HintField,
 		Code:        e.CodeField,
@@ -537,6 +553,9 @@ func (e RFC6749Error) MarshalJSON() ([]byte, error) {
 func (e *RFC6749Error) ToValues() url.Values {
 	values := url.Values{}
 	values.Set("error", e.ErrorField)
+	if e.URIField != "" {
+		values.Set("error_uri", e.URIField)
+	}
 	values.Set("error_description", e.GetDescription())
 
 	if e.useLegacyFormat {

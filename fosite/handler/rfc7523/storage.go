@@ -35,3 +35,9 @@ type RFC7523KeyStorage interface {
 type RFC7523KeyStorageProvider interface {
 	RFC7523KeyStorage() RFC7523KeyStorage
 }
+
+// WorkloadIssuerRegistry is implemented by stores that also register workload
+// providers. Reservations cover disabled registrations and issuer drain periods.
+type WorkloadIssuerRegistry interface {
+	IsWAGIssuerReserved(context.Context, string) (bool, error)
+}

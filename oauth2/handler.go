@@ -668,6 +668,20 @@ func (h *Handler) getOidcUserInfo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if sess, ok := ar.GetSession().(*Session); ok && sess.Workload != nil {
+		// Workload-owned tokens identify a workload, not an end user, and carry no
+		// OpenID Connect scope, so they are not valid at the userinfo endpoint.
+		errorDescription := "Workload access tokens cannot be used at the userinfo endpoint."
+		w.Header().Set("WWW-Authenticate", fmt.Sprintf(`Bearer error="insufficient_scope",error_description="%s"`, errorDescription))
+		h.r.Writer().WriteError(w, r, errors.WithStack(&fosite.RFC6749Error{
+			ErrorField:       "insufficient_scope",
+			DescriptionField: "The request requires higher privileges than provided by the access token.",
+			HintField:        errorDescription,
+			CodeField:        http.StatusForbidden,
+		}))
+		return
+	}
+
 	c, ok := ar.GetClient().(*client.Client)
 	if !ok {
 		h.r.Writer().WriteError(w, r, errors.WithStack(fosite.ErrServerError.WithHint("Unable to type assert to *client.Client.")))
@@ -1197,7 +1211,22 @@ func (h *Handler) oauth2TokenExchange(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if accessRequest.GetGrantTypes().ExactOne(string(fosite.GrantTypeClientCredentials)) ||
+	if session.Workload != nil {
+		var accessTokenKeyID string
+		if h.c.AccessTokenStrategy(ctx) == "jwt" {
+			accessTokenKeyID, err = h.r.AccessTokenJWTSigner().GetPublicKeyID(ctx)
+			if err != nil {
+				x.LogError(r, err, h.r.Logger())
+				h.r.OAuth2Provider().WriteAccessError(ctx, w, accessRequest, err)
+				events.Trace(ctx, events.TokenExchangeError, events.WithRequest(accessRequest), events.WithError(err))
+				return
+			}
+		}
+		session.ClientID = ""
+		session.KID = accessTokenKeyID
+		session.DefaultSession.Claims.Issuer = h.c.IssuerURL(ctx).String()
+		session.DefaultSession.Claims.IssuedAt = accessRequest.GetRequestedAt().UTC()
+	} else if accessRequest.GetGrantTypes().ExactOne(string(fosite.GrantTypeClientCredentials)) ||
 		accessRequest.GetGrantTypes().ExactOne(string(fosite.GrantTypeJWTBearer)) ||
 		accessRequest.GetGrantTypes().ExactOne(string(fosite.GrantTypePassword)) {
 		var accessTokenKeyID string

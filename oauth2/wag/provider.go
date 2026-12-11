@@ -20,12 +20,13 @@ import (
 
 	"github.com/go-jose/go-jose/v3"
 	"github.com/gofrs/uuid"
+	"github.com/ory/hydra/v2/fosite"
 )
 
 const (
 	GrantType         = "urn:ietf:params:oauth:grant-type:jwt-bearer"
 	GrantProfile      = "urn:ietf:params:oauth:grant-profile:wag"
-	AssertionType     = "oauth-wag+jwt"
+	AssertionType     = fosite.WorkloadAssertionType
 	MaxAssertionBytes = 16 << 10
 	MaxSubjectBytes   = 1024
 	MaxKeys           = 8
@@ -99,6 +100,9 @@ type Store interface {
 	ConsumeWAGAssertion(ctx context.Context, issuer string, selector *Selector, jti string, expiresAt time.Time) error
 	LockWAGProviderForIssuance(ctx context.Context, id uuid.UUID) (*Provider, error)
 	FlushExpiredWAGReplay(ctx context.Context, notAfter time.Time, limit int, batchSize int) error
+	// RevokeWAGSubjectTokens deletes the access tokens a workload subject holds
+	// under one registration; subject is the derived token subject.
+	RevokeWAGSubjectTokens(ctx context.Context, id uuid.UUID, subject string) error
 }
 
 func ValidIssuer(s string) bool {

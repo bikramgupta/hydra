@@ -645,3 +645,22 @@ func (p *Persister) FlushExpiredWAGReplay(ctx context.Context, notAfter time.Tim
 	}
 	return nil
 }
+
+// RevokeWAGSubjectTokens deletes every access-token session one workload
+// subject holds under one registration. subject is the token subject
+// (wag:v1:...), which is unique to that registration. Introspection reports
+// the deleted tokens inactive in both formats; JWTs validated offline remain
+// usable until they expire.
+func (p *Persister) RevokeWAGSubjectTokens(ctx context.Context, id uuid.UUID, subject string) error {
+	if _, err := p.GetWAGProvider(ctx, id); err != nil {
+		return err
+	}
+	err := p.Connection(ctx).RawQuery(
+		"DELETE FROM hydra_oauth2_access WHERE nid=? AND wip_id=? AND subject=?",
+		p.NetworkID(ctx), id, subject,
+	).Exec()
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return sqlcon.HandleError(err)
+	}
+	return nil
+}

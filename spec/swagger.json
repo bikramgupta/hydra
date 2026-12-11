@@ -2657,6 +2657,54 @@
           }
         }
       }
+    },
+    "/admin/workload-identity-providers/{id}/tokens": {
+      "delete": {
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "http",
+          "https"
+        ],
+        "tags": [
+          "oAuth2"
+        ],
+        "summary": "Revoke a Workload's Access Tokens",
+        "description": "Revokes every access token one workload holds under this registration. The subject is the workload's subject as the platform asserts it, which introspection reports as workload_subject. Introspection reports the revoked tokens inactive in both token formats; JWT access tokens validated offline remain usable until they expire. The workload can still exchange new assertions; stop issuance at the platform or disable the registration to block it.",
+        "operationId": "revokeWorkloadIdentityProviderSubjectTokens",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "description": "Workload Identity Provider ID"
+          },
+          {
+            "description": "The workload subject (the assertion's sub claim)",
+            "in": "query",
+            "name": "subject",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Empty responses are sent when, for example, resources are deleted. The HTTP status code for empty responses is typically 204."
+          },
+          "default": {
+            "description": "genericError",
+            "schema": {
+              "$ref": "#/definitions/genericError"
+            }
+          }
+        },
+        "x-ory-ratelimit-bucket": "hydra-admin-low"
+      }
     }
   },
   "definitions": {

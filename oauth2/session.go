@@ -23,12 +23,28 @@ import (
 	"github.com/ory/x/logrusx"
 )
 
+// WorkloadIssuance carries transient verification state between profile
+// verification and atomic transaction commit. Tagged json:"-" so raw JTI and
+// trust metadata are never serialized into hook bodies or persisted session_data.
+type WorkloadIssuance struct {
+	Issuer              string
+	SelectorClaim       string
+	SelectorValue       string
+	HasSelector         bool
+	Version             int64
+	KeyGeneration       int64
+	AssertionID         string
+	AssertionExpiryUnix int64
+	DeadlineUnix        int64
+}
+
 // WorkloadSession holds server-verified workload ownership and audit metadata.
 type WorkloadSession struct {
-	ProviderID      string `json:"wip_id"`
-	Generation      int64  `json:"generation"`
-	WorkloadSubject string `json:"workload_subject"`
-	PresenterID     string `json:"presenter_id,omitempty"`
+	ProviderID      string            `json:"wip_id"`
+	Generation      int64             `json:"generation"`
+	WorkloadSubject string            `json:"workload_subject"`
+	PresenterID     string            `json:"presenter_id,omitempty"`
+	Issuance        *WorkloadIssuance `json:"-"`
 }
 
 // WorkloadClient satisfies Fosite's non-nil Client requirement for workload-owned

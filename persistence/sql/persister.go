@@ -147,3 +147,7 @@ func (p *BasePersister) wagNow() time.Time {
 	}
 	return time.Now().UTC()
 }
+
+func (p *BasePersister) WAGNow() time.Time {
+	return p.wagNow()
+}

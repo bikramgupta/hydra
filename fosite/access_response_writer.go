@@ -18,14 +18,16 @@ func (f *Fosite) NewAccessResponse(ctx context.Context, requester AccessRequeste
 	ctx, span := trace.SpanFromContext(ctx).TracerProvider().Tracer("github.com/ory/hydra/v2/fosite").Start(ctx, "Fosite.NewAccessResponse")
 	defer otelx.End(span, &err)
 
-	var tk TokenEndpointHandler
-
 	response := NewAccessResponse()
 
 	ctx = context.WithValue(ctx, AccessRequestContextKey, requester)
 	ctx = context.WithValue(ctx, AccessResponseContextKey, response)
 
-	for _, tk = range f.Config.GetTokenEndpointHandlers(ctx) {
+	handlers := f.Config.GetTokenEndpointHandlers(ctx)
+	if ar, ok := requester.(*AccessRequest); ok && ar.verifiedProfile != nil {
+		handlers = TokenEndpointHandlers{ar.verifiedProfile}
+	}
+	for _, tk := range handlers {
 		if err = tk.PopulateTokenEndpointResponse(ctx, requester, response); err == nil {
 			// do nothing
 		} else if errors.Is(err, ErrUnknownRequest) {
