@@ -60,6 +60,17 @@ func (c *Handler) HandleTokenEndpointRequest(ctx context.Context, request fosite
 		)
 	}
 
+	// Reserve the WAG profile even when workload grants are disabled. Fail
+	// closed for ambiguous media types before any trust or key lookup.
+	for _, header := range token.Headers {
+		if typ, exists := header.ExtraHeaders[jose.HeaderType]; exists {
+			workload, err := fosite.ClassifyWorkloadAssertionType(typ)
+			if err != nil || workload {
+				return errorsx.WithStack(fosite.ErrInvalidGrant.WithHint("The assertion type cannot be used with this grant."))
+			}
+		}
+	}
+
 	// Check fo required claims in token, so we can later find public key based on them.
 	if err := c.validateTokenPreRequisites(token); err != nil {
 		return err
@@ -218,6 +229,17 @@ func (c *Handler) findPublicKeyForToken(ctx context.Context, token *jwt.JSONWebT
 		return nil, errorsx.WithStack(fosite.ErrInvalidRequest.WithWrap(err).WithDebug(err.Error()))
 	}
 
+	storage := c.Storage.RFC7523KeyStorage()
+	if registry, ok := storage.(WorkloadIssuerRegistry); ok {
+		reserved, err := registry.IsWAGIssuerReserved(ctx, unverifiedClaims.Issuer)
+		if err != nil {
+			return nil, errorsx.WithStack(fosite.ErrServerError.WithWrap(err))
+		}
+		if reserved {
+			return nil, errorsx.WithStack(fosite.ErrInvalidGrant.WithHint("Check the assertion and the configured trust relationship."))
+		}
+	}
+
 	var keyID string
 	for _, header := range token.Headers {
 		if header.KeyID != "" {
@@ -232,14 +254,14 @@ func (c *Handler) findPublicKeyForToken(ctx context.Context, token *jwt.JSONWebT
 		unverifiedClaims.Subject,
 	)
 	if keyID != "" {
-		key, err := c.Storage.RFC7523KeyStorage().GetPublicKey(ctx, unverifiedClaims.Issuer, unverifiedClaims.Subject, keyID)
+		key, err := storage.GetPublicKey(ctx, unverifiedClaims.Issuer, unverifiedClaims.Subject, keyID)
 		if err != nil {
 			return nil, errorsx.WithStack(keyNotFoundErr.WithWrap(err).WithDebug(err.Error()))
 		}
 		return key, nil
 	}
 
-	keys, err := c.Storage.RFC7523KeyStorage().GetPublicKeys(ctx, unverifiedClaims.Issuer, unverifiedClaims.Subject)
+	keys, err := storage.GetPublicKeys(ctx, unverifiedClaims.Issuer, unverifiedClaims.Subject)
 	if err != nil {
 		return nil, errorsx.WithStack(keyNotFoundErr.WithWrap(err).WithDebug(err.Error()))
 	}

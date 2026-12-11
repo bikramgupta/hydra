@@ -72,13 +72,35 @@ func (f *Fosite) NewAccessRequest(ctx context.Context, r *http.Request, session 
 		return accessRequest, errorsx.WithStack(ErrInvalidRequest.WithHint("Request parameter 'grant_type' is missing"))
 	}
 
+	handlers := f.Config.GetTokenEndpointHandlers(ctx)
+	for _, handler := range handlers {
+		profile, ok := handler.(AssertionProfileHandler)
+		if !ok || !profile.CanHandleTokenEndpointRequest(ctx, accessRequest) {
+			continue
+		}
+		presenter, err := f.authenticatePresenter(ctx, r)
+		if err != nil {
+			if dec, ok := profile.(interface {
+				DecorateAssertionError(context.Context, error) error
+			}); ok {
+				err = dec.DecorateAssertionError(ctx, err)
+			}
+			return accessRequest, err
+		}
+		if err := profile.HandleAssertionProfile(ctx, accessRequest, presenter); err != nil {
+			return accessRequest, err
+		}
+		accessRequest.verifiedProfile = profile
+		return accessRequest, nil
+	}
+
 	client, clientErr := f.AuthenticateClient(ctx, r, r.PostForm)
 	if clientErr == nil {
 		accessRequest.Client = client
 	}
 
 	found := false
-	for _, loader := range f.Config.GetTokenEndpointHandlers(ctx) {
+	for _, loader := range handlers {
 		// Is the loader responsible for handling the request?
 		if !loader.CanHandleTokenEndpointRequest(ctx, accessRequest) {
 			continue

@@ -1197,7 +1197,22 @@ func (h *Handler) oauth2TokenExchange(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if accessRequest.GetGrantTypes().ExactOne(string(fosite.GrantTypeClientCredentials)) ||
+	if session.Workload != nil {
+		var accessTokenKeyID string
+		if h.c.AccessTokenStrategy(ctx) == "jwt" {
+			accessTokenKeyID, err = h.r.AccessTokenJWTSigner().GetPublicKeyID(ctx)
+			if err != nil {
+				x.LogError(r, err, h.r.Logger())
+				h.r.OAuth2Provider().WriteAccessError(ctx, w, accessRequest, err)
+				events.Trace(ctx, events.TokenExchangeError, events.WithRequest(accessRequest), events.WithError(err))
+				return
+			}
+		}
+		session.ClientID = ""
+		session.KID = accessTokenKeyID
+		session.DefaultSession.Claims.Issuer = h.c.IssuerURL(ctx).String()
+		session.DefaultSession.Claims.IssuedAt = accessRequest.GetRequestedAt().UTC()
+	} else if accessRequest.GetGrantTypes().ExactOne(string(fosite.GrantTypeClientCredentials)) ||
 		accessRequest.GetGrantTypes().ExactOne(string(fosite.GrantTypeJWTBearer)) ||
 		accessRequest.GetGrantTypes().ExactOne(string(fosite.GrantTypePassword)) {
 		var accessTokenKeyID string

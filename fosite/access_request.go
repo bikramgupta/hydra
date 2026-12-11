@@ -4,6 +4,8 @@
 package fosite
 
 type AccessRequest struct {
+	verifiedProfile TokenEndpointHandler
+
 	GrantTypes       Arguments `json:"grantTypes" gorethink:"grantTypes"`
 	HandledGrantType Arguments `json:"handledGrantType" gorethink:"handledGrantType"`
 

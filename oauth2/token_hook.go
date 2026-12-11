@@ -56,6 +56,26 @@ type TokenHookRequest struct {
 	Request Request `json:"request"`
 }
 
+// WorkloadHookDecision is the allowlisted decision context sent to the token hook
+// for Workload Authorization Grant exchanges.
+//
+// swagger:ignore
+type WorkloadHookDecision struct {
+	WIP         string   `json:"wip"`
+	Subject     string   `json:"sub"`
+	Resource    string   `json:"resource"`
+	Scope       []string `json:"scope"`
+	ExpiresAt   int64    `json:"exp"`
+	PresenterID string   `json:"presenter_id,omitempty"`
+}
+
+// WorkloadTokenHookRequest is the request body sent to the token hook for WAG.
+//
+// swagger:ignore
+type WorkloadTokenHookRequest struct {
+	Workload WorkloadHookDecision `json:"workload"`
+}
+
 // TokenHookResponse is the response body received from the token hook.
 //
 // swagger:ignore
@@ -153,10 +173,26 @@ func executeHookAndUpdateSession(ctx context.Context, reg httpx.ClientProvider, 
 
 	reqlog.AccumulateExternalLatency(ctx, time.Since(t0)) // body read
 
+	if err := respBody.validateExtraClaims(); err != nil {
+		return err
+	}
+
 	// Overwrite existing session data (extra claims).
 	session.Extra = respBody.Session.AccessToken
 	idTokenClaims := session.IDTokenClaims()
 	idTokenClaims.Extra = respBody.Session.IDToken
+	return nil
+}
+
+// Ownership claims can only originate in the verified workload session.
+func (r TokenHookResponse) validateExtraClaims() error {
+	for _, extra := range []map[string]interface{}{r.Session.AccessToken, r.Session.IDToken} {
+		for _, name := range []string{"wip", "workload_subject"} {
+			if _, exists := extra[name]; exists {
+				return errors.WithStack(fosite.ErrServerError.WithDescription("The token hook returned a reserved ownership claim."))
+			}
+		}
+	}
 	return nil
 }
 
@@ -181,21 +217,44 @@ func TokenHook(reg interface {
 			return nil
 		}
 
-		request := Request{
-			ClientID:        requester.GetClient().GetID(),
-			RequestedScopes: requester.GetRequestedScopes(),
-			GrantedScopes:   requester.GetGrantedScopes(),
-			GrantedAudience: requester.GetGrantedAudience(),
-			GrantTypes:      requester.GetGrantTypes(),
-			Payload:         requester.Sanitize([]string{"assertion"}).GetRequestForm(),
-		}
+		var reqBodyBytes []byte
+		if session.Workload != nil {
+			resource := ""
+			if aud := requester.GetGrantedAudience(); len(aud) > 0 {
+				resource = aud[0]
+			}
+			scopes := []string(requester.GetGrantedScopes())
+			if scopes == nil {
+				scopes = []string{}
+			}
+			wagBody := WorkloadTokenHookRequest{
+				Workload: WorkloadHookDecision{
+					WIP:         session.Workload.ProviderID,
+					Subject:     session.GetSubject(),
+					Resource:    resource,
+					Scope:       scopes,
+					ExpiresAt:   session.GetExpiresAt(fosite.AccessToken).Unix(),
+					PresenterID: session.Workload.PresenterID,
+				},
+			}
+			reqBodyBytes, err = json.Marshal(&wagBody)
+		} else {
+			request := Request{
+				ClientID:        requester.GetClient().GetID(),
+				RequestedScopes: requester.GetRequestedScopes(),
+				GrantedScopes:   requester.GetGrantedScopes(),
+				GrantedAudience: requester.GetGrantedAudience(),
+				GrantTypes:      requester.GetGrantTypes(),
+				Payload:         requester.Sanitize([]string{"assertion"}).GetRequestForm(),
+			}
 
-		reqBody := TokenHookRequest{
-			Session: session,
-			Request: request,
-		}
+			reqBody := TokenHookRequest{
+				Session: session,
+				Request: request,
+			}
 
-		reqBodyBytes, err := json.Marshal(&reqBody)
+			reqBodyBytes, err = json.Marshal(&reqBody)
+		}
 		if err != nil {
 			return errors.WithStack(
 				fosite.ErrServerError.
@@ -207,6 +266,13 @@ func TokenHook(reg interface {
 
 		err = executeHookAndUpdateSession(ctx, reg, hookConfig, reqBodyBytes, session)
 		if err != nil {
+			if session.Workload != nil {
+				if uri := reg.Config().WAGErrorURI(ctx); uri != "" {
+					if rfcErr := fosite.ErrorToRFC6749Error(err); rfcErr != nil {
+						return errors.WithStack(rfcErr.WithURI(uri))
+					}
+				}
+			}
 			return err
 		}
 

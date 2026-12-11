@@ -20,12 +20,13 @@ import (
 
 	"github.com/go-jose/go-jose/v3"
 	"github.com/gofrs/uuid"
+	"github.com/ory/hydra/v2/fosite"
 )
 
 const (
 	GrantType         = "urn:ietf:params:oauth:grant-type:jwt-bearer"
 	GrantProfile      = "urn:ietf:params:oauth:grant-profile:wag"
-	AssertionType     = "oauth-wag+jwt"
+	AssertionType     = fosite.WorkloadAssertionType
 	MaxAssertionBytes = 16 << 10
 	MaxSubjectBytes   = 1024
 	MaxKeys           = 8

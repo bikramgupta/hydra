@@ -66,6 +66,7 @@ var (
 		compose.OAuth2TokenRevocationFactory,
 		compose.OAuth2TokenIntrospectionFactory,
 		compose.OAuth2PKCEFactory,
+		oauth2.WAGAssertionGrantFactory,
 		compose.RFC7523AssertionGrantFactory,
 		compose.OIDCUserinfoVerifiableCredentialFactory,
 		compose.RFC8628DeviceFactory,
