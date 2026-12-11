@@ -426,6 +426,34 @@ wag $A -d resource=$TICKETS | jq .error; curl -s $HOOK/status; echo
 
 If the payload does not match, the hook answers 400 and Hydra returns `server_error`. Swap `"enrich"` for `"deny"` to see `access_denied` with HTTP 403.
 
+### 2.10a New: revoke one workload's tokens, and userinfo refuses them
+
+Clients cannot revoke workload tokens, so revocation is an admin call scoped to one workload under one registration. Issue two tokens to `agent/r1` and one to `agent/r2`:
+
+```bash
+R1A=$(wag $(mint --sub agent/r1) -d resource=$TICKETS | jq -r .access_token); R1B=$(wag $(mint --sub agent/r1) -d resource=$TICKETS | jq -r .access_token); R2=$(wag $(mint --sub agent/r2) -d resource=$TICKETS | jq -r .access_token)
+```
+
+```bash
+curl -s -w ' %{http_code}\n' $PUB/userinfo -H "Authorization: Bearer $R1A"
+```
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' -X DELETE "$ADMIN/admin/workload-identity-providers/$WIP/tokens?subject=agent/r1"
+```
+
+```bash
+for t in $R1A $R1B $R2; do introspect $t | jq -c '{active, workload_subject}'; done
+```
+
+**Expected:**
+- `/userinfo` answers `403` with `"error":"insufficient_scope"`. A workload token names a workload, not a user.
+- The revoke call answers `204`. The subject is the platform's own `sub`, the same value introspection shows as `workload_subject`.
+- Both `agent/r1` tokens turn `"active":false`, and the `agent/r2` token stays `true`.
+- `agent/r1` can still exchange a new assertion. To stop it for good, stop the platform issuing assertions for it.
+
+A missing `subject` answers `400`, and an unknown registration ID answers `404`.
+
 ### 2.11 New: tokens survive a restart, and disabling a provider cuts them off
 
 ```bash

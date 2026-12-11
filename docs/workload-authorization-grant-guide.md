@@ -11,11 +11,11 @@ oauth2:
   grant:
     wag:
       enabled: true
-      max_assertion_lifespan: 5m   # largest accepted exp - iat
-      clock_skew: 30s              # tolerance for iat and nbf in the future
+      max_assertion_lifespan: 5m   # largest accepted exp - iat (clamped to 1s..1h)
+      clock_skew: 30s              # tolerance for iat and nbf in the future (clamped to 0..5m)
       error_uri: https://docs.example/wag-errors   # optional, HTTPS, added to WAG error responses
 ttl:
-  wag_access_token: 5m             # token lifetime, capped by the assertion's exp
+  wag_access_token: 5m             # token lifetime, capped by the assertion's exp (clamped to 1s..1h)
 ```
 
 With the profile on, both `/.well-known/openid-configuration` and `/.well-known/oauth-authorization-server` list `urn:ietf:params:oauth:grant-type:jwt-bearer` in `grant_types_supported` and `urn:ietf:params:oauth:grant-profile:wag` in `authorization_grant_profiles_supported`.
@@ -121,7 +121,9 @@ A 204 keeps the session, a 200 with `{"session": {"access_token": {...}}}` adds 
 
 - Disabling a registration makes its existing tokens inactive at introspection immediately, in both formats. A re-enabled registration does not reactivate them. JWTs validated offline remain valid until they expire, at most `ttl.wag_access_token`.
 - RFC 7009 `/oauth2/revoke` cannot revoke WIP-owned tokens, even when the presenter client asks. `DELETE /admin/oauth2/tokens?client_id=` affects only client-owned tokens.
-- To stop one workload, stop its platform from issuing assertions. Its tokens expire within the configured bounds. Per-subject deny lists are not implemented.
+- To cut off one workload's existing tokens, call `DELETE /admin/workload-identity-providers/{id}/tokens?subject=<workload subject>`, using the subject the platform asserts (introspection's `workload_subject`). It answers 204, and the tokens turn inactive at introspection in both formats. Offline JWT validation still accepts them until they expire.
+- That call does not stop new exchanges. To stop one workload for good, also stop its platform from issuing assertions for it. Per-subject deny lists are not implemented.
+- Workload tokens are not valid at `/userinfo`, which answers 403 `insufficient_scope`.
 - Deleting and recreating a registration gives it a new ID and new subjects. The new registration only accepts assertions issued after the deletion instant.
 - `hydra janitor --tokens` (or `--grants`) also prunes expired replay records.
 

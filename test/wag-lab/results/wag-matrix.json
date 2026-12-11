@@ -1,7 +1,7 @@
 {
-  "finishedAt": "2026-12-11T17:49:54.359Z",
+  "finishedAt": "2026-12-11T22:31:15.317Z",
   "harness": {
-    "matrix.mjs": "a4552601a82e2df81411727603e7a6465b0c4f0a5a678562373b621ead82fcd1",
+    "matrix.mjs": "411ddf8bf510903f10e915552b6501681ea0165d837ea48c40bfabe884094eb9",
     "acceptance.mjs": "eb19f386b43673f23ab121cb6232f7b5f4f299adc155b9ad3bad01bb2c584f62",
     "run.sh": "6baecf70cda94f0484ff1faad1fe8aa0801448fdecaafac513846811c502212b",
     "compose.yaml": "a31ee38f57c2a8cf4e3b7c7d1fb64c62a831b6c3618df4cd1c6532206ae96f2a",
@@ -16,7 +16,7 @@
       "enabled": true,
       "scope": "list",
       "omitAssertionAudience": true,
-      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / sqlite / opaque / list / WAG enabled=true",
+      "build": "Testing Hydra sha256:a67aa183862400c370b8dc568079bd08cd46a3628021c051ec6904857f4c8b23 / sqlite / opaque / list / WAG enabled=true",
       "checks": [
         "both metadata documents match feature enablement",
         "client credentials and ordinary RFC 7523 preserve client ownership and tickets permission",
@@ -37,8 +37,8 @@
       "enabled": true,
       "scope": "list",
       "omitAssertionAudience": true,
-      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / sqlite / opaque / list / WAG enabled=true",
-      "baselineImage": "Pre-upgrade Hydra sha256:912c0fe661ed1c7449296e59affd22c1faea7ff9bb934df23f9f7281caff8aca",
+      "build": "Testing Hydra sha256:a67aa183862400c370b8dc568079bd08cd46a3628021c051ec6904857f4c8b23 / sqlite / opaque / list / WAG enabled=true",
+      "baselineImage": "Pre-upgrade Hydra sha256:c4b42d13a78482040a26a8ecceb8f7f006d9244148505ba25c044110f1930201",
       "checks": [
         "a token issued by the preceding Hydra binary remains client-owned after SQL upgrade",
         "both metadata documents match feature enablement",
@@ -60,7 +60,7 @@
       "enabled": true,
       "scope": "list",
       "omitAssertionAudience": true,
-      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / sqlite / jwt / list / WAG enabled=true",
+      "build": "Testing Hydra sha256:a67aa183862400c370b8dc568079bd08cd46a3628021c051ec6904857f4c8b23 / sqlite / jwt / list / WAG enabled=true",
       "checks": [
         "both metadata documents match feature enablement",
         "client credentials and ordinary RFC 7523 preserve client ownership and tickets permission",
@@ -81,8 +81,8 @@
       "enabled": true,
       "scope": "list",
       "omitAssertionAudience": true,
-      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / sqlite / jwt / list / WAG enabled=true",
-      "baselineImage": "Pre-upgrade Hydra sha256:912c0fe661ed1c7449296e59affd22c1faea7ff9bb934df23f9f7281caff8aca",
+      "build": "Testing Hydra sha256:a67aa183862400c370b8dc568079bd08cd46a3628021c051ec6904857f4c8b23 / sqlite / jwt / list / WAG enabled=true",
+      "baselineImage": "Pre-upgrade Hydra sha256:c4b42d13a78482040a26a8ecceb8f7f006d9244148505ba25c044110f1930201",
       "checks": [
         "a token issued by the preceding Hydra binary remains client-owned after SQL upgrade",
         "both metadata documents match feature enablement",
@@ -104,7 +104,7 @@
       "enabled": true,
       "scope": "list",
       "omitAssertionAudience": true,
-      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / postgres / opaque / list / WAG enabled=true",
+      "build": "Testing Hydra sha256:a67aa183862400c370b8dc568079bd08cd46a3628021c051ec6904857f4c8b23 / postgres / opaque / list / WAG enabled=true",
       "databaseImage": "Database image sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a",
       "checks": [
         "both metadata documents match feature enablement",
@@ -126,8 +126,8 @@
       "enabled": true,
       "scope": "list",
       "omitAssertionAudience": true,
-      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / postgres / opaque / list / WAG enabled=true",
-      "baselineImage": "Pre-upgrade Hydra sha256:912c0fe661ed1c7449296e59affd22c1faea7ff9bb934df23f9f7281caff8aca",
+      "build": "Testing Hydra sha256:a67aa183862400c370b8dc568079bd08cd46a3628021c051ec6904857f4c8b23 / postgres / opaque / list / WAG enabled=true",
+      "baselineImage": "Pre-upgrade Hydra sha256:c4b42d13a78482040a26a8ecceb8f7f006d9244148505ba25c044110f1930201",
       "databaseImage": "Database image sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a",
       "checks": [
         "a token issued by the preceding Hydra binary remains client-owned after SQL upgrade",
@@ -150,7 +150,7 @@
       "enabled": true,
       "scope": "list",
       "omitAssertionAudience": true,
-      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / postgres / jwt / list / WAG enabled=true",
+      "build": "Testing Hydra sha256:a67aa183862400c370b8dc568079bd08cd46a3628021c051ec6904857f4c8b23 / postgres / jwt / list / WAG enabled=true",
       "databaseImage": "Database image sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a",
       "checks": [
         "both metadata documents match feature enablement",
@@ -172,8 +172,8 @@
       "enabled": true,
       "scope": "list",
       "omitAssertionAudience": true,
-      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / postgres / jwt / list / WAG enabled=true",
-      "baselineImage": "Pre-upgrade Hydra sha256:912c0fe661ed1c7449296e59affd22c1faea7ff9bb934df23f9f7281caff8aca",
+      "build": "Testing Hydra sha256:a67aa183862400c370b8dc568079bd08cd46a3628021c051ec6904857f4c8b23 / postgres / jwt / list / WAG enabled=true",
+      "baselineImage": "Pre-upgrade Hydra sha256:c4b42d13a78482040a26a8ecceb8f7f006d9244148505ba25c044110f1930201",
       "databaseImage": "Database image sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a",
       "checks": [
         "a token issued by the preceding Hydra binary remains client-owned after SQL upgrade",
@@ -196,7 +196,7 @@
       "enabled": true,
       "scope": "list",
       "omitAssertionAudience": true,
-      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / mysql / opaque / list / WAG enabled=true",
+      "build": "Testing Hydra sha256:a67aa183862400c370b8dc568079bd08cd46a3628021c051ec6904857f4c8b23 / mysql / opaque / list / WAG enabled=true",
       "databaseImage": "Database image sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b",
       "checks": [
         "both metadata documents match feature enablement",
@@ -218,8 +218,8 @@
       "enabled": true,
       "scope": "list",
       "omitAssertionAudience": true,
-      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / mysql / opaque / list / WAG enabled=true",
-      "baselineImage": "Pre-upgrade Hydra sha256:912c0fe661ed1c7449296e59affd22c1faea7ff9bb934df23f9f7281caff8aca",
+      "build": "Testing Hydra sha256:a67aa183862400c370b8dc568079bd08cd46a3628021c051ec6904857f4c8b23 / mysql / opaque / list / WAG enabled=true",
+      "baselineImage": "Pre-upgrade Hydra sha256:c4b42d13a78482040a26a8ecceb8f7f006d9244148505ba25c044110f1930201",
       "databaseImage": "Database image sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b",
       "checks": [
         "a token issued by the preceding Hydra binary remains client-owned after SQL upgrade",
@@ -242,7 +242,7 @@
       "enabled": true,
       "scope": "list",
       "omitAssertionAudience": true,
-      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / mysql / jwt / list / WAG enabled=true",
+      "build": "Testing Hydra sha256:a67aa183862400c370b8dc568079bd08cd46a3628021c051ec6904857f4c8b23 / mysql / jwt / list / WAG enabled=true",
       "databaseImage": "Database image sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b",
       "checks": [
         "both metadata documents match feature enablement",
@@ -264,8 +264,8 @@
       "enabled": true,
       "scope": "list",
       "omitAssertionAudience": true,
-      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / mysql / jwt / list / WAG enabled=true",
-      "baselineImage": "Pre-upgrade Hydra sha256:912c0fe661ed1c7449296e59affd22c1faea7ff9bb934df23f9f7281caff8aca",
+      "build": "Testing Hydra sha256:a67aa183862400c370b8dc568079bd08cd46a3628021c051ec6904857f4c8b23 / mysql / jwt / list / WAG enabled=true",
+      "baselineImage": "Pre-upgrade Hydra sha256:c4b42d13a78482040a26a8ecceb8f7f006d9244148505ba25c044110f1930201",
       "databaseImage": "Database image sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b",
       "checks": [
         "a token issued by the preceding Hydra binary remains client-owned after SQL upgrade",
@@ -288,7 +288,7 @@
       "enabled": true,
       "scope": "list",
       "omitAssertionAudience": true,
-      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / cockroach / opaque / list / WAG enabled=true",
+      "build": "Testing Hydra sha256:a67aa183862400c370b8dc568079bd08cd46a3628021c051ec6904857f4c8b23 / cockroach / opaque / list / WAG enabled=true",
       "databaseImage": "Database image sha256:3b206580feb921186f27ef37605b46652ae40150bfe54103c731c54eadf76841",
       "checks": [
         "both metadata documents match feature enablement",
@@ -310,8 +310,8 @@
       "enabled": true,
       "scope": "list",
       "omitAssertionAudience": true,
-      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / cockroach / opaque / list / WAG enabled=true",
-      "baselineImage": "Pre-upgrade Hydra sha256:912c0fe661ed1c7449296e59affd22c1faea7ff9bb934df23f9f7281caff8aca",
+      "build": "Testing Hydra sha256:a67aa183862400c370b8dc568079bd08cd46a3628021c051ec6904857f4c8b23 / cockroach / opaque / list / WAG enabled=true",
+      "baselineImage": "Pre-upgrade Hydra sha256:c4b42d13a78482040a26a8ecceb8f7f006d9244148505ba25c044110f1930201",
       "databaseImage": "Database image sha256:3b206580feb921186f27ef37605b46652ae40150bfe54103c731c54eadf76841",
       "checks": [
         "a token issued by the preceding Hydra binary remains client-owned after SQL upgrade",
@@ -334,7 +334,7 @@
       "enabled": true,
       "scope": "list",
       "omitAssertionAudience": true,
-      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / cockroach / jwt / list / WAG enabled=true",
+      "build": "Testing Hydra sha256:a67aa183862400c370b8dc568079bd08cd46a3628021c051ec6904857f4c8b23 / cockroach / jwt / list / WAG enabled=true",
       "databaseImage": "Database image sha256:3b206580feb921186f27ef37605b46652ae40150bfe54103c731c54eadf76841",
       "checks": [
         "both metadata documents match feature enablement",
@@ -356,8 +356,8 @@
       "enabled": true,
       "scope": "list",
       "omitAssertionAudience": true,
-      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / cockroach / jwt / list / WAG enabled=true",
-      "baselineImage": "Pre-upgrade Hydra sha256:912c0fe661ed1c7449296e59affd22c1faea7ff9bb934df23f9f7281caff8aca",
+      "build": "Testing Hydra sha256:a67aa183862400c370b8dc568079bd08cd46a3628021c051ec6904857f4c8b23 / cockroach / jwt / list / WAG enabled=true",
+      "baselineImage": "Pre-upgrade Hydra sha256:c4b42d13a78482040a26a8ecceb8f7f006d9244148505ba25c044110f1930201",
       "databaseImage": "Database image sha256:3b206580feb921186f27ef37605b46652ae40150bfe54103c731c54eadf76841",
       "checks": [
         "a token issued by the preceding Hydra binary remains client-owned after SQL upgrade",
@@ -380,7 +380,7 @@
       "schemaStart": "fresh",
       "scope": "list",
       "omitAssertionAudience": true,
-      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / sqlite / opaque / list / WAG enabled=false",
+      "build": "Testing Hydra sha256:a67aa183862400c370b8dc568079bd08cd46a3628021c051ec6904857f4c8b23 / sqlite / opaque / list / WAG enabled=false",
       "checks": [
         "both metadata documents match feature enablement",
         "client credentials and ordinary RFC 7523 preserve client ownership and tickets permission",
@@ -394,7 +394,7 @@
       "schemaStart": "fresh",
       "scope": "both",
       "omitAssertionAudience": true,
-      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / sqlite / jwt / both / WAG enabled=false",
+      "build": "Testing Hydra sha256:a67aa183862400c370b8dc568079bd08cd46a3628021c051ec6904857f4c8b23 / sqlite / jwt / both / WAG enabled=false",
       "checks": [
         "both metadata documents match feature enablement",
         "client credentials and ordinary RFC 7523 preserve client ownership and tickets permission",
@@ -408,7 +408,7 @@
       "schemaStart": "fresh",
       "scope": "string",
       "omitAssertionAudience": false,
-      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / sqlite / jwt / string / WAG enabled=false",
+      "build": "Testing Hydra sha256:a67aa183862400c370b8dc568079bd08cd46a3628021c051ec6904857f4c8b23 / sqlite / jwt / string / WAG enabled=false",
       "checks": [
         "both metadata documents match feature enablement",
         "client credentials and ordinary RFC 7523 preserve client ownership and tickets permission",
@@ -422,7 +422,7 @@
       "schemaStart": "fresh",
       "scope": "both",
       "omitAssertionAudience": true,
-      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / sqlite / jwt / both / WAG enabled=true",
+      "build": "Testing Hydra sha256:a67aa183862400c370b8dc568079bd08cd46a3628021c051ec6904857f4c8b23 / sqlite / jwt / both / WAG enabled=true",
       "checks": [
         "both metadata documents match feature enablement",
         "client credentials and ordinary RFC 7523 preserve client ownership and tickets permission",
@@ -443,7 +443,7 @@
       "schemaStart": "fresh",
       "scope": "string",
       "omitAssertionAudience": false,
-      "build": "Testing Hydra sha256:309aa4bc72cef9092dff8145903f60db7288687f85e719d423c45f2133dbf096 / sqlite / jwt / string / WAG enabled=true",
+      "build": "Testing Hydra sha256:a67aa183862400c370b8dc568079bd08cd46a3628021c051ec6904857f4c8b23 / sqlite / jwt / string / WAG enabled=true",
       "checks": [
         "both metadata documents match feature enablement",
         "client credentials and ordinary RFC 7523 preserve client ownership and tickets permission",
