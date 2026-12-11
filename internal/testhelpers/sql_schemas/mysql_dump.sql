@@ -1,4 +1,4 @@
--- migrations hash: 72e56d24bca1f88fc3cb7bf9126e54fd04363a3e0b4c024c2004683b370e97d0940e39d62b0b5743bea250589b8752383126bbcec103697871408bdbc1c1c7b8
+-- migrations hash: b9c27684f2c350358569096a0d84a4084df0dbe6ec53ae77c2ade71f882656e56452447d967498755b74312aeba1dfc435dc53e548af82c44aecac920fb76004
 
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
@@ -108,7 +108,7 @@ CREATE TABLE `hydra_oauth2_access` (
   `signature` varchar(255) NOT NULL,
   `request_id` varchar(40) NOT NULL DEFAULT '',
   `requested_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `client_id` varchar(255) NOT NULL DEFAULT '',
+  `client_id` varchar(255) DEFAULT NULL,
   `scope` text NOT NULL,
   `granted_scope` text NOT NULL,
   `form_data` text NOT NULL,
@@ -120,17 +120,21 @@ CREATE TABLE `hydra_oauth2_access` (
   `challenge_id` varchar(40) DEFAULT NULL,
   `nid` char(36) NOT NULL,
   `expires_at` timestamp NULL DEFAULT NULL,
+  `wip_id` char(36) DEFAULT NULL,
+  `wip_generation` bigint DEFAULT NULL,
   PRIMARY KEY (`signature`),
   KEY `hydra_oauth2_access_challenge_id_idx` (`challenge_id`),
-  KEY `hydra_oauth2_access_nid_fk_idx` (`nid`),
-  KEY `hydra_oauth2_access_client_id_fk` (`client_id`,`nid`),
   KEY `hydra_oauth2_access_requested_at_idx` (`requested_at`,`nid`),
   KEY `hydra_oauth2_access_client_id_subject_nid_idx` (`client_id`,`subject`,`nid`),
   KEY `hydra_oauth2_access_request_id_idx` (`request_id`,`nid`),
   KEY `hydra_oauth2_access_subject_nid_idx` (`subject`,`nid`,`client_id`),
+  KEY `hydra_oauth2_access_client_id_fk` (`client_id`,`nid`),
+  KEY `hydra_oauth2_access_wip_id_idx` (`nid`,`wip_id`),
   CONSTRAINT `hydra_oauth2_access_challenge_id_fk` FOREIGN KEY (`challenge_id`) REFERENCES `hydra_oauth2_flow` (`consent_challenge_id`) ON DELETE CASCADE,
   CONSTRAINT `hydra_oauth2_access_client_id_fk` FOREIGN KEY (`client_id`, `nid`) REFERENCES `hydra_client` (`id`, `nid`) ON DELETE CASCADE,
-  CONSTRAINT `hydra_oauth2_access_nid_fk_idx` FOREIGN KEY (`nid`) REFERENCES `networks` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT
+  CONSTRAINT `hydra_oauth2_access_nid_fk_idx` FOREIGN KEY (`nid`) REFERENCES `networks` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT,
+  CONSTRAINT `hydra_oauth2_access_wip_id_fk` FOREIGN KEY (`nid`, `wip_id`) REFERENCES `hydra_wag_provider` (`nid`, `id`) ON DELETE CASCADE,
+  CONSTRAINT `hydra_oauth2_access_owner_chk` CHECK ((((`client_id` is not null) and (`wip_id` is null) and (`wip_generation` is null)) or ((`client_id` is null) and (`wip_id` is not null) and (`wip_generation` is not null))))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -506,6 +510,20 @@ CREATE TABLE `hydra_wag_provider` (
   UNIQUE KEY `nid` (`nid`,`id`),
   UNIQUE KEY `nid_2` (`nid`,`issuer`,`partition_hash`),
   CONSTRAINT `hydra_wag_provider_ibfk_1` FOREIGN KEY (`nid`, `issuer`) REFERENCES `hydra_wag_issuer` (`nid`, `issuer`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+DROP TABLE IF EXISTS `hydra_wag_replay`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `hydra_wag_replay` (
+  `nid` char(36) NOT NULL,
+  `replay_scope` char(64) NOT NULL,
+  `jti_hash` char(64) NOT NULL,
+  `expires_at` bigint NOT NULL,
+  PRIMARY KEY (`nid`,`replay_scope`,`jti_hash`),
+  KEY `hydra_wag_replay_expires_at_idx` (`nid`,`expires_at`),
+  CONSTRAINT `hydra_wag_replay_nid_fk` FOREIGN KEY (`nid`) REFERENCES `networks` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 

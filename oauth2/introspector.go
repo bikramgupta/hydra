@@ -26,8 +26,14 @@ type Introspection struct {
 	Scope string `json:"scope,omitempty"`
 
 	// ID is a client identifier for the OAuth 2.0 client that
-	// requested this token.
-	ClientID string `json:"client_id"`
+	// requested this token. Omitted for workload-owned tokens.
+	ClientID string `json:"client_id,omitempty"`
+
+	// WIP is the workload identity provider registration ID that owns a workload token.
+	WIP string `json:"wip,omitempty"`
+
+	// WorkloadSubject is the platform workload subject asserted for a workload token.
+	WorkloadSubject string `json:"workload_subject,omitempty"`
 
 	// Subject of the token, as defined in JWT [RFC7519].
 	// Usually a machine-readable identifier of the resource owner who

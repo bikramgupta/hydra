@@ -58,7 +58,11 @@ func (r *TokenRevocationHandler) RevokeToken(ctx context.Context, token string, 
 		return storeErrorsToRevocationError(err1, err2)
 	}
 
-	if ar.GetClient().GetID() != client.GetID() {
+	type workloadOwned interface {
+		IsWorkloadOwned() bool
+	}
+	arClient := ar.GetClient()
+	if wo, ok := arClient.(workloadOwned); (ok && wo.IsWorkloadOwned()) || client == nil || arClient == nil || arClient.GetID() != client.GetID() {
 		return errorsx.WithStack(fosite.ErrUnauthorizedClient)
 	}
 

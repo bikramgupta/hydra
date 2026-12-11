@@ -26,6 +26,7 @@ import (
 	"github.com/ory/hydra/v2/x/events"
 	"github.com/ory/x/dbal"
 	"github.com/ory/x/otelx"
+	"github.com/ory/x/popx"
 	"github.com/ory/x/sqlcon"
 	"github.com/ory/x/sqlxx"
 	"github.com/ory/x/stringsx"
@@ -58,6 +59,27 @@ type (
 		AccessTokenSignature sql.NullString `db:"access_token_signature"`
 		UsedTimes            sql.NullInt32  `db:"used_times"`
 	}
+	OAuth2AccessTable struct {
+		ID                string         `db:"signature"`
+		NID               uuid.UUID      `db:"nid"`
+		Request           string         `db:"request_id"`
+		ConsentChallenge  sql.NullString `db:"challenge_id"`
+		RequestedAt       time.Time      `db:"requested_at"`
+		Client            string         `db:"-" json:"Client"`
+		ClientID          sql.NullString `db:"client_id" json:"-"`
+		WIPID             uuid.NullUUID  `db:"wip_id" json:"-"`
+		WIPGeneration     sql.NullInt64  `db:"wip_generation" json:"-"`
+		Scopes            string         `db:"scope"`
+		GrantedScope      string         `db:"granted_scope"`
+		RequestedAudience string         `db:"requested_audience"`
+		GrantedAudience   string         `db:"granted_audience"`
+		Form              string         `db:"form_data"`
+		Subject           string         `db:"subject"`
+		Active            bool           `db:"active"`
+		Session           []byte         `db:"session_data"`
+		Table             tableName      `db:"-"`
+		InternalExpiresAt sqlxx.NullTime `db:"expires_at" json:"-"`
+	}
 )
 
 const (
@@ -70,6 +92,10 @@ const (
 
 func (r OAuth2RefreshTable) TableName() string {
 	return "hydra_oauth2_refresh"
+}
+
+func (r OAuth2AccessTable) TableName() string {
+	return "hydra_oauth2_access"
 }
 
 func (r OAuth2RequestSQL) TableName() string {
@@ -111,6 +137,60 @@ func (r *OAuth2RequestSQL) toRequest(ctx context.Context, session fosite.Session
 		ID:          r.Request,
 		RequestedAt: r.RequestedAt,
 		// ExpiresAt does not need to be populated as we get the expiry time from the session.
+		Client:            c,
+		RequestedScope:    stringsx.Splitx(r.Scopes, "|"),
+		GrantedScope:      stringsx.Splitx(r.GrantedScope, "|"),
+		RequestedAudience: stringsx.Splitx(r.RequestedAudience, "|"),
+		GrantedAudience:   stringsx.Splitx(r.GrantedAudience, "|"),
+		Form:              val,
+		Session:           session,
+	}, nil
+}
+
+func (r *OAuth2AccessTable) toAccessRequest(ctx context.Context, session fosite.Session, p *Persister) (_ *fosite.Request, err error) {
+	ctx, span := p.r.Tracer(ctx).Tracer().Start(ctx, "persistence.sql.toAccessRequest")
+	defer otelx.End(span, &err)
+
+	sess := r.Session
+	if !gjson.ValidBytes(sess) {
+		sess, err = p.r.KeyCipher().Decrypt(ctx, string(sess), nil)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	if session != nil {
+		if err := json.Unmarshal(sess, session); err != nil {
+			return nil, errors.WithStack(err)
+		}
+	}
+
+	var c fosite.Client
+	if r.WIPID.Valid {
+		c = &oauth2.WorkloadClient{}
+		if typed, ok := session.(*oauth2.Session); ok && typed != nil {
+			typed.ClientID = ""
+			if typed.Workload == nil {
+				typed.Workload = &oauth2.WorkloadSession{}
+			}
+			typed.Workload.ProviderID = r.WIPID.UUID.String()
+			typed.Workload.Generation = r.WIPGeneration.Int64
+		}
+	} else {
+		c, err = p.GetClient(ctx, r.ClientID.String)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	val, err := url.ParseQuery(r.Form)
+	if err != nil {
+		return nil, errors.WithStack(err)
+	}
+
+	return &fosite.Request{
+		ID:                r.Request,
+		RequestedAt:       r.RequestedAt,
 		Client:            c,
 		RequestedScope:    stringsx.Splitx(r.Scopes, "|"),
 		GrantedScope:      stringsx.Splitx(r.GrantedScope, "|"),
@@ -404,16 +484,25 @@ func (p *Persister) flushInactiveTokens(ctx context.Context, notAfter time.Time,
 
 func toEventOptions(requester fosite.Requester) []trace.EventOption {
 	sub := ""
+	var wipID string
 	if requester.GetSession() != nil {
 		hash := sha256.Sum256([]byte(requester.GetSession().GetSubject()))
 		sub = hex.EncodeToString(hash[:])
+		if sess, ok := requester.GetSession().(*oauth2.Session); ok && sess != nil {
+			wipID = sess.WorkloadProviderID()
+		}
 	}
-	return []trace.EventOption{
+	opts := []trace.EventOption{
 		events.WithGrantType(requester.GetRequestForm().Get("grant_type")),
 		events.WithSubject(sub),
 		events.WithRequest(requester),
-		events.WithClientID(requester.GetClient().GetID()),
 	}
+	if wipID != "" {
+		opts = append(opts, events.WithWorkloadProviderID(wipID))
+	} else if requester.GetClient() != nil {
+		opts = append(opts, events.WithClientID(requester.GetClient().GetID()))
+	}
+	return opts
 }
 
 func handleRetryError(err error) error {
@@ -549,7 +638,63 @@ func (p *Persister) CreateAccessTokenSession(ctx context.Context, signature stri
 		append(toEventOptions(requester), events.WithGrantType(requester.GetRequestForm().Get("grant_type")))...,
 	)
 
-	return p.createSession(ctx, x.SignatureHash(signature), requester, sqlTableAccess, requester.GetSession().GetExpiresAt(fosite.AccessToken).UTC())
+	expiresAt := requester.GetSession().GetExpiresAt(fosite.AccessToken).UTC()
+	base, err := p.sqlSchemaFromRequest(ctx, x.SignatureHash(signature), requester, sqlTableAccess, expiresAt)
+	if err != nil {
+		return err
+	}
+
+	row := &OAuth2AccessTable{
+		ID:                base.ID,
+		Request:           base.Request,
+		ConsentChallenge:  base.ConsentChallenge,
+		RequestedAt:       base.RequestedAt,
+		Scopes:            base.Scopes,
+		GrantedScope:      base.GrantedScope,
+		RequestedAudience: base.RequestedAudience,
+		GrantedAudience:   base.GrantedAudience,
+		Form:              base.Form,
+		Subject:           base.Subject,
+		Active:            base.Active,
+		Session:           base.Session,
+		InternalExpiresAt: base.InternalExpiresAt,
+	}
+
+	sess, _ := requester.GetSession().(*oauth2.Session)
+	isWorkload := sess != nil && sess.Workload != nil && sess.Workload.ProviderID != ""
+	if isWorkload {
+		wipID, err := uuid.FromString(sess.Workload.ProviderID)
+		if err != nil || wipID == uuid.Nil {
+			return errors.New("invalid workload provider ID on session")
+		}
+		if sess.Workload.Generation <= 0 {
+			return errors.New("invalid workload provider generation on session")
+		}
+		row.WIPID = uuid.NullUUID{UUID: wipID, Valid: true}
+		row.WIPGeneration = sql.NullInt64{Int64: sess.Workload.Generation, Valid: true}
+		sanitized := url.Values{}
+		for _, k := range []string{"grant_type", "resource", "scope"} {
+			if vals, ok := requester.GetRequestForm()[k]; ok {
+				sanitized[k] = vals
+			}
+		}
+		row.Form = sanitized.Encode()
+	} else {
+		row.ClientID = sql.NullString{String: base.Client, Valid: true}
+	}
+
+	rawErr := p.CreateWithNetwork(ctx, row)
+	if rawErr == nil {
+		return nil
+	}
+	handled := sqlcon.HandleError(rawErr)
+	if errors.Is(handled, sqlcon.ErrConcurrentUpdate()) {
+		if isWorkload && popx.InTransaction(ctx) {
+			return rawErr
+		}
+		return fosite.ErrSerializationFailure.WithWrap(handled)
+	}
+	return handled
 }
 
 // GetAccessTokenSession implements AccessTokenStorage
@@ -559,7 +704,7 @@ func (p *Persister) GetAccessTokenSession(ctx context.Context, signature string,
 	)
 	defer otelx.End(span, &err)
 
-	r := OAuth2RequestSQL{Table: sqlTableAccess}
+	var r OAuth2AccessTable
 	err = p.QueryWithNetwork(ctx).Where("signature = ?", x.SignatureHash(signature)).First(&r)
 	if errors.Is(err, sql.ErrNoRows) {
 		// Backwards compatibility: we previously did not always hash the
@@ -573,15 +718,24 @@ func (p *Persister) GetAccessTokenSession(ctx context.Context, signature string,
 	if err != nil {
 		return nil, sqlcon.HandleError(err)
 	}
+	fr, err := r.toAccessRequest(ctx, session, p)
+	if err != nil {
+		return nil, err
+	}
 	if !r.Active {
-		fr, err := r.toRequest(ctx, session, p)
+		return fr, errors.WithStack(fosite.ErrInactiveToken)
+	}
+	if r.WIPID.Valid {
+		active, err := p.isWAGProviderGenerationActive(ctx, r.WIPID.UUID, r.WIPGeneration)
 		if err != nil {
 			return nil, err
 		}
-		return fr, errors.WithStack(fosite.ErrInactiveToken)
+		if !active {
+			return fr, errors.WithStack(fosite.ErrInactiveToken)
+		}
 	}
 
-	return r.toRequest(ctx, session, p)
+	return fr, nil
 }
 
 // DeleteAccessTokenSession implements AccessTokenStorage
@@ -777,7 +931,13 @@ func (p *Persister) RevokeAccessToken(ctx context.Context, id string) (err error
 func (p *Persister) FlushInactiveAccessTokens(ctx context.Context, notAfter time.Time, limit int, batchSize int) (err error) {
 	ctx, span := p.r.Tracer(ctx).Tracer().Start(ctx, "persistence.sql.FlushInactiveAccessTokens")
 	defer otelx.End(span, &err)
-	return p.flushInactiveTokens(ctx, notAfter, limit, batchSize, sqlTableAccess, p.r.Config().GetAccessTokenLifespan(ctx))
+	lifespan := p.r.Config().GetAccessTokenLifespan(ctx)
+	if p.r.Config().WAGEnabled(ctx) {
+		if wagTTL := p.r.Config().WAGAccessTokenTTL(ctx); wagTTL > lifespan {
+			lifespan = wagTTL
+		}
+	}
+	return p.flushInactiveTokens(ctx, notAfter, limit, batchSize, sqlTableAccess, lifespan)
 }
 
 // FlushInactiveRefreshTokens implements FositeStorer
@@ -793,8 +953,7 @@ func (p *Persister) DeleteAccessTokens(ctx context.Context, clientID string) (er
 		trace.WithAttributes(events.ClientID(clientID)),
 	)
 	defer otelx.End(span, &err)
-	/* #nosec G201 table is static */
 	return sqlcon.HandleError(
-		p.QueryWithNetwork(ctx).Where("client_id=?", clientID).Delete(&OAuth2RequestSQL{Table: sqlTableAccess}),
+		p.QueryWithNetwork(ctx).Where("client_id IS NOT NULL AND client_id=?", clientID).Delete(&OAuth2AccessTable{}),
 	)
 }

@@ -50,6 +50,10 @@ type IntrospectedOAuth2Token struct {
 	TokenUse *string `json:"token_use,omitempty"`
 	// Username is a human-readable identifier for the resource owner who authorized this token.
 	Username *string `json:"username,omitempty"`
+	// Wip is the workload identity provider registration ID that owns a workload token.
+	Wip *string `json:"wip,omitempty"`
+	// WorkloadSubject is the platform workload subject asserted for a workload token.
+	WorkloadSubject *string `json:"workload_subject,omitempty"`
 }
 
 type _IntrospectedOAuth2Token IntrospectedOAuth2Token
@@ -561,6 +565,12 @@ func (o IntrospectedOAuth2Token) ToMap() (map[string]interface{}, error) {
 	}
 	if !IsNil(o.Username) {
 		toSerialize["username"] = o.Username
+	}
+	if !IsNil(o.Wip) {
+		toSerialize["wip"] = o.Wip
+	}
+	if !IsNil(o.WorkloadSubject) {
+		toSerialize["workload_subject"] = o.WorkloadSubject
 	}
 	return toSerialize, nil
 }

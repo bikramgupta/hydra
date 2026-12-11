@@ -10,9 +10,11 @@ import (
 	"crypto/elliptic"
 	"crypto/rsa"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/url"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -28,6 +30,8 @@ const (
 	MaxSubjectBytes   = 1024
 	MaxKeys           = 8
 )
+
+var ErrReplay = errors.New("workload assertion replay")
 
 type Selector struct {
 	Claim string `json:"claim"`
@@ -91,6 +95,10 @@ type Store interface {
 	MatchWAGProvider(context.Context, string, map[string]interface{}) (*Provider, error)
 	TransferWAGIssuer(context.Context, string, string) error
 	IsWAGIssuerReserved(context.Context, string) (bool, error)
+	IsWAGAssertionUsed(ctx context.Context, issuer string, selector *Selector, jti string) (bool, error)
+	ConsumeWAGAssertion(ctx context.Context, issuer string, selector *Selector, jti string, expiresAt time.Time) error
+	LockWAGProviderForIssuance(ctx context.Context, id uuid.UUID) (*Provider, error)
+	FlushExpiredWAGReplay(ctx context.Context, notAfter time.Time, limit int, batchSize int) error
 }
 
 func ValidIssuer(s string) bool {

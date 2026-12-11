@@ -7,10 +7,12 @@ import (
 	"context"
 	"crypto/sha256"
 	"database/sql"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/gofrs/uuid"
@@ -382,6 +384,9 @@ func (p *Persister) DeleteWAGProvider(ctx context.Context, id uuid.UUID) error {
 		).Exec(); err != nil {
 			return err
 		}
+		if err := c.RawQuery("DELETE FROM hydra_oauth2_access WHERE nid=? AND wip_id=?", nid, id).Exec(); err != nil {
+			return err
+		}
 		if err := c.RawQuery("DELETE FROM hydra_wag_provider WHERE nid=? AND id=?", nid, id).Exec(); err != nil {
 			return err
 		}
@@ -466,4 +471,177 @@ func (p *Persister) IsWAGIssuerReserved(ctx context.Context, issuer string) (boo
 		return false, err
 	}
 	return row.Family == "wag", nil
+}
+
+func wagReplayScope(nid uuid.UUID, issuer string, selector *wag.Selector) string {
+	h := sha256.New()
+	h.Write([]byte("hydra-wag-replay-scope-v1\x00"))
+	h.Write(nid[:])
+	writeLengthPrefixed := func(s string) {
+		var buf [4]byte
+		binary.BigEndian.PutUint32(buf[:], uint32(len(s)))
+		h.Write(buf[:])
+		h.Write([]byte(s))
+	}
+	writeLengthPrefixed(issuer)
+	if selector == nil {
+		h.Write([]byte{'D'})
+	} else {
+		h.Write([]byte{'S'})
+		writeLengthPrefixed(selector.Claim)
+		writeLengthPrefixed(selector.Value)
+	}
+	return hex.EncodeToString(h.Sum(nil))
+}
+
+func (p *Persister) IsWAGAssertionUsed(ctx context.Context, issuer string, selector *wag.Selector, jti string) (bool, error) {
+	nid := p.NetworkID(ctx)
+	var expiresAt int64
+	err := p.Connection(ctx).RawQuery(
+		"SELECT expires_at FROM hydra_wag_replay WHERE nid=? AND replay_scope=? AND jti_hash=?",
+		nid, wagReplayScope(nid, issuer, selector), partitionHash(jti),
+	).First(&expiresAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, sqlcon.HandleError(err)
+	}
+	return expiresAt > p.wagNow().Unix(), nil
+}
+
+// ConsumeWAGAssertion records a scoped replay tombstone. When called inside a
+// transaction, transient serialization conflicts are returned unwrapped so
+// popx.Transaction / crdb.ExecuteInTx can retry, while confirmed duplicates map
+// to wag.ErrReplay.
+func (p *Persister) ConsumeWAGAssertion(ctx context.Context, issuer string, selector *wag.Selector, jti string, expiresAt time.Time) error {
+	nid := p.NetworkID(ctx)
+	scope := wagReplayScope(nid, issuer, selector)
+	jtiHash := partitionHash(jti)
+	nowUnix := p.wagNow().Unix()
+	c := p.Connection(ctx)
+	if err := c.RawQuery(
+		"DELETE FROM hydra_wag_replay WHERE nid=? AND replay_scope=? AND jti_hash=? AND expires_at<=?",
+		nid, scope, jtiHash, nowUnix,
+	).Exec(); err != nil {
+		return err
+	}
+	err := c.RawQuery(
+		"INSERT INTO hydra_wag_replay (nid,replay_scope,jti_hash,expires_at) VALUES (?,?,?,?)",
+		nid, scope, jtiHash, expiresAt.UTC().Unix(),
+	).Exec()
+	if err == nil {
+		return nil
+	}
+	handled := sqlcon.HandleError(err)
+	if errors.Is(handled, sqlcon.ErrUniqueViolation()) {
+		return wag.ErrReplay
+	}
+	if errors.Is(handled, sqlcon.ErrConcurrentUpdate()) {
+		return err
+	}
+	return handled
+}
+
+// LockWAGProviderForIssuance reads the registration and issuer key generation
+// inside the issuance transaction, taking a shared row lock on engines that use
+// read-committed/repeatable-read locking so concurrent exchanges do not block
+// each other while serializing against administrative disable, update, or rotation.
+func (p *Persister) LockWAGProviderForIssuance(ctx context.Context, id uuid.UUID) (*wag.Provider, error) {
+	c := p.Connection(ctx)
+	q := wagProviderSelect + " AND p.id=?"
+	switch c.Dialect.Name() {
+	case "postgres", "yugabyte":
+		q += " FOR SHARE"
+	case "mysql":
+		q += " LOCK IN SHARE MODE"
+	}
+	var row wagProviderRow
+	if err := c.RawQuery(q, p.NetworkID(ctx), id).First(&row); err != nil {
+		handled := sqlcon.HandleError(err)
+		if errors.Is(handled, sqlcon.ErrConcurrentUpdate()) {
+			return nil, err
+		}
+		return nil, handled
+	}
+	return row.provider()
+}
+
+func (p *Persister) isWAGProviderGenerationActive(ctx context.Context, id uuid.UUID, gen sql.NullInt64) (bool, error) {
+	if !gen.Valid {
+		return false, nil
+	}
+	var row struct {
+		Enabled    bool  `db:"enabled"`
+		Generation int64 `db:"generation"`
+	}
+	err := p.Connection(ctx).RawQuery(
+		"SELECT enabled,generation FROM hydra_wag_provider WHERE nid=? AND id=?",
+		p.NetworkID(ctx), id,
+	).First(&row)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, sqlcon.HandleError(err)
+	}
+	return row.Enabled && row.Generation == gen.Int64, nil
+}
+
+func (p *Persister) FlushExpiredWAGReplay(ctx context.Context, notAfter time.Time, limit int, batchSize int) error {
+	if limit <= 0 || batchSize <= 0 {
+		return nil
+	}
+	cutoff := p.wagNow()
+	if !notAfter.IsZero() && notAfter.Before(cutoff) {
+		cutoff = notAfter
+	}
+	cutoffUnix := cutoff.UTC().Unix()
+	nid := p.NetworkID(ctx)
+	c := p.Connection(ctx)
+
+	type replayKey struct {
+		Scope string `db:"replay_scope"`
+		JTI   string `db:"jti_hash"`
+	}
+
+	totalDeleted := 0
+	for totalDeleted < limit {
+		take := batchSize
+		if rem := limit - totalDeleted; rem < take {
+			take = rem
+		}
+		var keys []replayKey
+		if err := c.RawQuery(
+			"SELECT replay_scope,jti_hash FROM hydra_wag_replay WHERE nid=? AND expires_at < ? ORDER BY expires_at LIMIT ?",
+			nid, cutoffUnix, take,
+		).All(&keys); err != nil {
+			return sqlcon.HandleError(err)
+		}
+		if len(keys) == 0 {
+			break
+		}
+		const maxPredicates = 200
+		for start := 0; start < len(keys); start += maxPredicates {
+			chunk := keys[start:min(start+maxPredicates, len(keys))]
+			clauses := make([]string, len(chunk))
+			args := make([]interface{}, 0, 1+2*len(chunk))
+			args = append(args, nid)
+			for i, k := range chunk {
+				clauses[i] = "(replay_scope=? AND jti_hash=?)"
+				args = append(args, k.Scope, k.JTI)
+			}
+			if err := c.RawQuery(
+				"DELETE FROM hydra_wag_replay WHERE nid=? AND ("+strings.Join(clauses, " OR ")+")",
+				args...,
+			).Exec(); err != nil {
+				return sqlcon.HandleError(err)
+			}
+		}
+		totalDeleted += len(keys)
+		if len(keys) < take {
+			break
+		}
+	}
+	return nil
 }

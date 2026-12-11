@@ -197,7 +197,7 @@ func TestProviderMigrationsAndGuardedRollback(t *testing.T) {
 					ExpiresAt: now.Add(time.Hour),
 				}, jwk))
 			}
-			require.NoError(t, reg.Migrator().MigrateDown(ctx, 2))
+			require.NoError(t, reg.Migrator().MigrateDown(ctx, 5))
 			require.NoError(t, reg.Migrator().MigrateUp(ctx))
 
 			// Backfilled legacy issuer blocks WAG registration for that exact issuer.
@@ -216,16 +216,17 @@ func TestProviderMigrationsAndGuardedRollback(t *testing.T) {
 			})
 			require.NoError(t, err)
 
-			require.Error(t, reg.Migrator().MigrateDown(ctx, 2))
+			require.Error(t, reg.Migrator().MigrateDown(ctx, 5))
 			stillThere, err := reg.WAGStore().GetWAGProvider(ctx, created.ID)
 			require.NoError(t, err)
 			require.Equal(t, created.ID, stillThere.ID)
+			require.NoError(t, reg.Migrator().MigrateUp(ctx))
 
 			// After deleting the WAG provider, draining, and transferring to legacy, rollback succeeds cleanly.
 			require.NoError(t, reg.WAGStore().DeleteWAGProvider(ctx, created.ID))
 			now = now.Add(6 * time.Minute)
 			require.NoError(t, reg.WAGStore().TransferWAGIssuer(ctx, created.Issuer, "legacy"))
-			require.NoError(t, reg.Migrator().MigrateDown(ctx, 2))
+			require.NoError(t, reg.Migrator().MigrateDown(ctx, 5))
 			require.NoError(t, reg.Migrator().MigrateUp(ctx))
 		})
 	}

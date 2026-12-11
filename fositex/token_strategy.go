@@ -11,6 +11,7 @@ import (
 	"github.com/ory/hydra/v2/driver/config"
 	"github.com/ory/hydra/v2/fosite"
 	foauth2 "github.com/ory/hydra/v2/fosite/handler/oauth2"
+	"github.com/ory/hydra/v2/oauth2"
 )
 
 var _ foauth2.CoreStrategy = (*TokenStrategy)(nil)
@@ -77,6 +78,15 @@ func (t TokenStrategy) ValidateAuthorizeCode(ctx context.Context, requester fosi
 }
 
 func withRequester(requester fosite.Requester) config.AccessTokenStrategySource {
+	if requester == nil {
+		return nil
+	}
+	if sess, ok := requester.GetSession().(*oauth2.Session); ok && sess != nil && sess.Workload != nil && sess.Workload.ProviderID != "" {
+		return nil
+	}
+	if wo, ok := requester.GetClient().(interface{ IsWorkloadOwned() bool }); ok && wo.IsWorkloadOwned() {
+		return nil
+	}
 	return client.AccessTokenStrategySource(requester.GetClient())
 }
 

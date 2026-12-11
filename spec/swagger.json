@@ -3164,6 +3164,14 @@
         "username": {
           "description": "Username is a human-readable identifier for the resource owner who\nauthorized this token.",
           "type": "string"
+        },
+        "wip": {
+          "description": "Workload identity provider registration ID that owns a workload token.",
+          "type": "string"
+        },
+        "workload_subject": {
+          "description": "Platform workload subject asserted for a workload token.",
+          "type": "string"
         }
       }
     },

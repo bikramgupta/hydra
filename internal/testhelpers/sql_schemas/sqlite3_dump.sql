@@ -1,4 +1,4 @@
--- migrations hash: 72e56d24bca1f88fc3cb7bf9126e54fd04363a3e0b4c024c2004683b370e97d0940e39d62b0b5743bea250589b8752383126bbcec103697871408bdbc1c1c7b8
+-- migrations hash: b9c27684f2c350358569096a0d84a4084df0dbe6ec53ae77c2ade71f882656e56452447d967498755b74312aeba1dfc435dc53e548af82c44aecac920fb76004
 
 CREATE TABLE "hydra_client"
 (
@@ -73,7 +73,9 @@ CREATE TABLE "hydra_oauth2_access" (
     signature          VARCHAR(255) NOT NULL PRIMARY KEY,
     request_id         VARCHAR(40)  NOT NULL,
     requested_at       TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    client_id          VARCHAR(255) NOT NULL,
+    client_id          VARCHAR(255) NULL,
+    wip_id             TEXT         NULL,
+    wip_generation     INTEGER      NULL,
     scope              TEXT         NOT NULL,
     granted_scope      TEXT         NOT NULL,
     form_data          TEXT         NOT NULL,
@@ -83,14 +85,18 @@ CREATE TABLE "hydra_oauth2_access" (
     requested_audience TEXT         NULL     DEFAULT '',
     granted_audience   TEXT         NULL     DEFAULT '',
     challenge_id       VARCHAR(40)  NULL REFERENCES hydra_oauth2_flow (consent_challenge_id) ON DELETE CASCADE,
-    nid                CHAR(36)     NOT NULL, expires_at TIMESTAMP NULL,
-    FOREIGN KEY (client_id, nid) REFERENCES hydra_client (id, nid) ON DELETE CASCADE
+    nid                CHAR(36)     NOT NULL,
+    expires_at         TIMESTAMP    NULL,
+    FOREIGN KEY (client_id, nid) REFERENCES hydra_client (id, nid) ON DELETE CASCADE,
+    FOREIGN KEY (nid, wip_id) REFERENCES hydra_wag_provider (nid, id) ON DELETE CASCADE,
+    CHECK ((client_id IS NOT NULL AND wip_id IS NULL AND wip_generation IS NULL) OR (client_id IS NULL AND wip_id IS NOT NULL AND wip_generation IS NOT NULL))
 );
 CREATE INDEX hydra_oauth2_access_challenge_id_idx ON hydra_oauth2_access (challenge_id, nid);
 CREATE INDEX hydra_oauth2_access_client_id_idx ON hydra_oauth2_access (client_id, nid);
 CREATE INDEX hydra_oauth2_access_nid_subject_idx ON hydra_oauth2_access (nid ASC, subject ASC, client_id ASC);
 CREATE INDEX hydra_oauth2_access_request_id_idx ON hydra_oauth2_access (request_id, nid);
 CREATE INDEX hydra_oauth2_access_requested_at_idx ON hydra_oauth2_access (requested_at, nid);
+CREATE INDEX hydra_oauth2_access_wip_id_idx ON hydra_oauth2_access (nid, wip_id);
 CREATE TABLE "hydra_oauth2_authentication_session" (
     id               VARCHAR(40)  NOT NULL PRIMARY KEY,
     authenticated_at TIMESTAMP    NULL,
@@ -359,6 +365,14 @@ CREATE TABLE hydra_wag_provider (
     UNIQUE (nid, issuer, partition_hash),
     FOREIGN KEY (nid, issuer) REFERENCES hydra_wag_issuer(nid, issuer)
 );
+CREATE TABLE hydra_wag_replay (
+    nid text NOT NULL REFERENCES networks(id) ON DELETE CASCADE,
+    replay_scope char(64) NOT NULL,
+    jti_hash char(64) NOT NULL,
+    expires_at bigint NOT NULL,
+    PRIMARY KEY (nid, replay_scope, jti_hash)
+);
+CREATE INDEX hydra_wag_replay_expires_at_idx ON hydra_wag_replay (nid, expires_at);
 CREATE TABLE "networks" (
   "id" TEXT PRIMARY KEY,
   "created_at" DATETIME NOT NULL,
