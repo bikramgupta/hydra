@@ -654,7 +654,7 @@
       "description": "Configures time to live.",
       "properties": {
         "wag_access_token": {
-          "description": "Maximum lifetime of workload-owned access tokens.",
+          "description": "Maximum lifetime of workload-owned access tokens. Values are clamped to the range 1s to 1h.",
           "default": "5m",
           "type": "string",
           "allOf": [
@@ -897,7 +897,7 @@
                   "description": "Enable workload identity provider registration and exchanges."
                 },
                 "max_assertion_lifespan": {
-                  "description": "Maximum validity interval of a workload assertion.",
+                  "description": "Maximum validity interval of a workload assertion. Values are clamped to the range 1s to 1h.",
                   "default": "5m",
                   "type": "string",
                   "allOf": [
@@ -907,7 +907,7 @@
                   ]
                 },
                 "clock_skew": {
-                  "description": "Permitted clock skew for assertion issue and not-before times.",
+                  "description": "Permitted clock skew for assertion issue and not-before times. Values are clamped to the range 0s to 5m.",
                   "default": "30s",
                   "type": "string",
                   "allOf": [
