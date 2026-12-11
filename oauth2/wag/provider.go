@@ -100,6 +100,9 @@ type Store interface {
 	ConsumeWAGAssertion(ctx context.Context, issuer string, selector *Selector, jti string, expiresAt time.Time) error
 	LockWAGProviderForIssuance(ctx context.Context, id uuid.UUID) (*Provider, error)
 	FlushExpiredWAGReplay(ctx context.Context, notAfter time.Time, limit int, batchSize int) error
+	// RevokeWAGSubjectTokens deletes the access tokens a workload subject holds
+	// under one registration; subject is the derived token subject.
+	RevokeWAGSubjectTokens(ctx context.Context, id uuid.UUID, subject string) error
 }
 
 func ValidIssuer(s string) bool {

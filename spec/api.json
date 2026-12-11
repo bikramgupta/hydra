@@ -4802,6 +4802,52 @@
           "metadata"
         ]
       }
+    },
+    "/admin/workload-identity-providers/{id}/tokens": {
+      "delete": {
+        "description": "Revokes every access token one workload holds under this registration. The subject is the workload's subject as the platform asserts it, which introspection reports as workload_subject. Introspection reports the revoked tokens inactive in both token formats; JWT access tokens validated offline remain usable until they expire. The workload can still exchange new assertions; stop issuance at the platform or disable the registration to block it.",
+        "operationId": "revokeWorkloadIdentityProviderSubjectTokens",
+        "parameters": [
+          {
+            "description": "Workload Identity Provider ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The workload subject (the assertion's sub claim)",
+            "in": "query",
+            "name": "subject",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "$ref": "#/components/responses/emptyResponse"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/genericError"
+                }
+              }
+            },
+            "description": "genericError"
+          }
+        },
+        "summary": "Revoke a Workload's Access Tokens",
+        "tags": [
+          "oAuth2"
+        ],
+        "x-ory-ratelimit-bucket": "hydra-admin-low"
+      }
     }
   },
   "tags": [

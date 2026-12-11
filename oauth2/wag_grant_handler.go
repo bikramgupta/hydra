@@ -171,6 +171,14 @@ func (h *WAGGrantHandler) HandleAssertionProfile(ctx context.Context, requester 
 		return h.withErrorURI(ctx, fosite.ErrServerError.WithWrap(err).WithDebug(err.Error()))
 	}
 
+	// The signature was checked against the keys from the issuer read above.
+	// Bind issuance to that key generation: if the provider row was read after
+	// a rotation, the keys used no longer match it, and the commit-time check
+	// below compares against the generation that actually verified the JWS.
+	if provider.KeyGeneration != issuer.KeyGeneration {
+		return h.mapWAGError(ctx, wag.ErrAssertion, "workload issuer keys rotated during verification")
+	}
+
 	target, scopes, err := verified.Authorize(provider, form)
 	if err != nil {
 		return h.mapWAGError(ctx, err, "workload policy or narrowing authorization failed")
@@ -197,7 +205,7 @@ func (h *WAGGrantHandler) HandleAssertionProfile(ctx context.Context, requester 
 	issuance := &WorkloadIssuance{
 		Issuer:              provider.Issuer,
 		Version:             provider.Version,
-		KeyGeneration:       provider.KeyGeneration,
+		KeyGeneration:       issuer.KeyGeneration,
 		AssertionID:         verified.ID,
 		AssertionExpiryUnix: verified.Expiry.UTC().Unix(),
 		DeadlineUnix:        deadline.UTC().Unix(),

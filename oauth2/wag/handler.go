@@ -35,6 +35,7 @@ func (h *Handler) SetRoutes(admin *httprouterx.RouterAdmin) {
 	admin.DELETE(collection+"/{id}", h.gated(h.remove))
 	admin.PUT(collection+"/{id}/keys", h.gated(h.rotate))
 	admin.POST(collection+"/transfer", h.gated(h.transfer))
+	admin.DELETE(collection+"/{id}/tokens", h.gated(h.revokeSubject))
 }
 func (h *Handler) gated(fn func(http.ResponseWriter, *http.Request) error) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -164,6 +165,25 @@ func (h *Handler) transfer(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	if err := h.r.WAGStore().TransferWAGIssuer(r.Context(), in.Issuer, in.Family); err != nil {
+		return err
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+// revokeSubject revokes the access tokens of one workload. The subject query
+// parameter is the workload's subject as the platform asserts it, the same
+// value introspection reports as workload_subject.
+func (h *Handler) revokeSubject(w http.ResponseWriter, r *http.Request) error {
+	id, err := adminID(r)
+	if err != nil {
+		return err
+	}
+	q := r.URL.Query()
+	if len(q["subject"]) != 1 || q.Get("subject") == "" {
+		return herodot.ErrBadRequest().WithReason("Expected exactly one non-empty subject query parameter.")
+	}
+	if err := h.r.WAGStore().RevokeWAGSubjectTokens(r.Context(), id, WorkloadSubject(id, q.Get("subject"))); err != nil {
 		return err
 	}
 	w.WriteHeader(http.StatusNoContent)
