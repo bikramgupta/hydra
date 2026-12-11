@@ -154,16 +154,22 @@ func purge(cmd *cobra.Command, args []string, dOpts []driver.OptionsModifier) er
 
 func addRoutine(out io.Writer, p persistence.Persister, names ...string) []cleanupRoutine {
 	var routines []cleanupRoutine
+	flushWAGReplay := false
 	for _, n := range names {
 		switch n {
 		case OnlyTokens:
 			routines = append(routines, cleanup(out, p.FlushInactiveAccessTokens, "access tokens"))
 			routines = append(routines, cleanup(out, p.FlushInactiveRefreshTokens, "refresh tokens"))
+			flushWAGReplay = true
 		case OnlyRequests:
 			routines = append(routines, cleanup(out, p.FlushInactiveLoginConsentRequests, "login-consent requests"))
 		case OnlyGrants:
 			routines = append(routines, cleanup(out, p.FlushInactiveGrants, "grants"))
+			flushWAGReplay = true
 		}
+	}
+	if flushWAGReplay {
+		routines = append(routines, cleanup(out, p.FlushExpiredWAGReplay, "workload assertion replays"))
 	}
 	return routines
 }

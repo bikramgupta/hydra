@@ -231,11 +231,12 @@ func TestMigrations(t *testing.T) {
 				})
 
 				t.Run("case=hydra_oauth2_access", func(t *testing.T) {
-					as := []sql.OAuth2RequestSQL{}
+					as := []sql.OAuth2AccessTable{}
 					require.NoError(t, c.RawQuery("SELECT * FROM hydra_oauth2_access").All(&as))
 					require.Len(t, as, 13)
 
 					for _, a := range as {
+						a.Client = a.ClientID.String
 						compareWithFixture(t, a, "hydra_oauth2_access", a.ID)
 					}
 				})

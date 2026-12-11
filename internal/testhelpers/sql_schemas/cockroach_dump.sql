@@ -1,4 +1,4 @@
--- migrations hash: 72e56d24bca1f88fc3cb7bf9126e54fd04363a3e0b4c024c2004683b370e97d0940e39d62b0b5743bea250589b8752383126bbcec103697871408bdbc1c1c7b8
+-- migrations hash: b9c27684f2c350358569096a0d84a4084df0dbe6ec53ae77c2ade71f882656e56452447d967498755b74312aeba1dfc435dc53e548af82c44aecac920fb76004
 
 CREATE TABLE public.schema_migration (
 	version VARCHAR(48) NOT NULL,
@@ -185,11 +185,37 @@ CREATE TABLE public.hydra_oauth2_flow (
 	UNIQUE INDEX hydra_oauth2_flow_device_challenge_idx (device_challenge_id ASC),
 	INDEX hydra_oauth2_flow_login_session_subject_idx (nid ASC, login_session_id ASC, subject ASC) STORING (client_id) WHERE login_session_id IS NOT NULL
 );
+CREATE TABLE public.hydra_wag_issuer (
+	nid UUID NOT NULL,
+	issuer STRING NOT NULL,
+	trust_family VARCHAR(8) NOT NULL,
+	selector_name STRING NOT NULL,
+	jwks STRING NOT NULL,
+	key_generation INT8 NOT NULL,
+	retired_at INT8 NOT NULL,
+	drain_until INT8 NOT NULL,
+	CONSTRAINT hydra_wag_issuer_pkey PRIMARY KEY (nid ASC, issuer ASC)
+);
+CREATE TABLE public.hydra_wag_provider (
+	id UUID NOT NULL,
+	nid UUID NOT NULL,
+	issuer STRING NOT NULL,
+	partition_hash CHAR(64) NOT NULL,
+	selector_value STRING NOT NULL,
+	policy STRING NOT NULL,
+	enabled BOOL NOT NULL,
+	version INT8 NOT NULL,
+	generation INT8 NOT NULL,
+	issued_at_floor INT8 NOT NULL,
+	CONSTRAINT hydra_wag_provider_pkey PRIMARY KEY (id ASC),
+	UNIQUE INDEX hydra_wag_provider_nid_id_key (nid ASC, id ASC),
+	UNIQUE INDEX hydra_wag_provider_nid_issuer_partition_hash_key (nid ASC, issuer ASC, partition_hash ASC)
+);
 CREATE TABLE public.hydra_oauth2_access (
 	signature VARCHAR(255) NOT NULL,
 	request_id VARCHAR(40) NOT NULL,
 	requested_at TIMESTAMP NOT NULL DEFAULT now():::TIMESTAMP,
-	client_id VARCHAR(255) NOT NULL,
+	client_id VARCHAR(255) NULL,
 	scope STRING NOT NULL,
 	granted_scope STRING NOT NULL,
 	form_data STRING NOT NULL,
@@ -201,12 +227,16 @@ CREATE TABLE public.hydra_oauth2_access (
 	challenge_id VARCHAR(40) NULL,
 	nid UUID NOT NULL,
 	expires_at TIMESTAMP NULL,
+	wip_id UUID NULL,
+	wip_generation INT8 NULL,
 	CONSTRAINT "primary" PRIMARY KEY (signature ASC),
 	INDEX hydra_oauth2_access_requested_at_idx (requested_at ASC, nid ASC),
 	INDEX hydra_oauth2_access_client_id_idx (client_id ASC, nid ASC),
 	INDEX hydra_oauth2_access_challenge_id_idx (challenge_id ASC),
 	INDEX hydra_oauth2_access_request_id_idx (request_id ASC, nid ASC),
-	INDEX hydra_oauth2_access_nid_subject_idx (nid ASC, subject ASC, client_id ASC)
+	INDEX hydra_oauth2_access_nid_subject_idx (nid ASC, subject ASC, client_id ASC),
+	INDEX hydra_oauth2_access_wip_id_idx (nid ASC, wip_id ASC),
+	CONSTRAINT hydra_oauth2_access_owner_chk CHECK ((((client_id IS NOT NULL) AND (wip_id IS NULL)) AND (wip_generation IS NULL)) OR (((client_id IS NULL) AND (wip_id IS NOT NULL)) AND (wip_generation IS NOT NULL)))
 );
 CREATE TABLE public.hydra_oauth2_refresh (
 	signature VARCHAR(255) NOT NULL,
@@ -341,32 +371,6 @@ CREATE TABLE public.hydra_oauth2_device_auth_codes (
 	INDEX hydra_oauth2_device_auth_codes_challenge_id_idx (challenge_id ASC),
 	UNIQUE INDEX hydra_oauth2_device_auth_codes_user_code_signature_idx (nid ASC, user_code_signature ASC)
 );
-CREATE TABLE public.hydra_wag_issuer (
-	nid UUID NOT NULL,
-	issuer STRING NOT NULL,
-	trust_family VARCHAR(8) NOT NULL,
-	selector_name STRING NOT NULL,
-	jwks STRING NOT NULL,
-	key_generation INT8 NOT NULL,
-	retired_at INT8 NOT NULL,
-	drain_until INT8 NOT NULL,
-	CONSTRAINT hydra_wag_issuer_pkey PRIMARY KEY (nid ASC, issuer ASC)
-);
-CREATE TABLE public.hydra_wag_provider (
-	id UUID NOT NULL,
-	nid UUID NOT NULL,
-	issuer STRING NOT NULL,
-	partition_hash CHAR(64) NOT NULL,
-	selector_value STRING NOT NULL,
-	policy STRING NOT NULL,
-	enabled BOOL NOT NULL,
-	version INT8 NOT NULL,
-	generation INT8 NOT NULL,
-	issued_at_floor INT8 NOT NULL,
-	CONSTRAINT hydra_wag_provider_pkey PRIMARY KEY (id ASC),
-	UNIQUE INDEX hydra_wag_provider_nid_id_key (nid ASC, id ASC),
-	UNIQUE INDEX hydra_wag_provider_nid_issuer_partition_hash_key (nid ASC, issuer ASC, partition_hash ASC)
-);
 CREATE TABLE public.hydra_wag_partition_floor (
 	nid UUID NOT NULL,
 	issuer STRING NOT NULL,
@@ -375,6 +379,14 @@ CREATE TABLE public.hydra_wag_partition_floor (
 	selector_value STRING NOT NULL,
 	issued_at_floor INT8 NOT NULL,
 	CONSTRAINT hydra_wag_partition_floor_pkey PRIMARY KEY (nid ASC, issuer ASC, partition_key ASC)
+);
+CREATE TABLE public.hydra_wag_replay (
+	nid UUID NOT NULL,
+	replay_scope CHAR(64) NOT NULL,
+	jti_hash CHAR(64) NOT NULL,
+	expires_at INT8 NOT NULL,
+	CONSTRAINT hydra_wag_replay_pkey PRIMARY KEY (nid ASC, replay_scope ASC, jti_hash ASC),
+	INDEX hydra_wag_replay_expires_at_idx (nid ASC, expires_at ASC)
 );
 ALTER TABLE public.hydra_client ADD CONSTRAINT hydra_client_nid_fk_idx FOREIGN KEY (nid) REFERENCES public.networks(id) ON DELETE CASCADE ON UPDATE RESTRICT;
 ALTER TABLE public.hydra_jwk ADD CONSTRAINT hydra_jwk_nid_fk_idx FOREIGN KEY (nid) REFERENCES public.networks(id) ON DELETE CASCADE ON UPDATE RESTRICT;
@@ -386,9 +398,12 @@ ALTER TABLE public.hydra_oauth2_logout_request ADD CONSTRAINT hydra_oauth2_logou
 ALTER TABLE public.hydra_oauth2_flow ADD CONSTRAINT hydra_oauth2_flow_nid_fk_idx FOREIGN KEY (nid) REFERENCES public.networks(id) ON DELETE CASCADE ON UPDATE RESTRICT;
 ALTER TABLE public.hydra_oauth2_flow ADD CONSTRAINT hydra_oauth2_flow_client_id_fk FOREIGN KEY (client_id, nid) REFERENCES public.hydra_client(id, nid) ON DELETE CASCADE;
 ALTER TABLE public.hydra_oauth2_flow ADD CONSTRAINT hydra_oauth2_flow_login_session_id_fk FOREIGN KEY (login_session_id) REFERENCES public.hydra_oauth2_authentication_session(id) ON DELETE SET NULL;
+ALTER TABLE public.hydra_wag_issuer ADD CONSTRAINT hydra_wag_issuer_nid_fkey FOREIGN KEY (nid) REFERENCES public.networks(id);
+ALTER TABLE public.hydra_wag_provider ADD CONSTRAINT hydra_wag_provider_nid_issuer_fkey FOREIGN KEY (nid, issuer) REFERENCES public.hydra_wag_issuer(nid, issuer);
 ALTER TABLE public.hydra_oauth2_access ADD CONSTRAINT hydra_oauth2_access_challenge_id_fk FOREIGN KEY (challenge_id) REFERENCES public.hydra_oauth2_flow(consent_challenge_id) ON DELETE CASCADE;
 ALTER TABLE public.hydra_oauth2_access ADD CONSTRAINT hydra_oauth2_access_nid_fk_idx FOREIGN KEY (nid) REFERENCES public.networks(id) ON DELETE CASCADE ON UPDATE RESTRICT;
 ALTER TABLE public.hydra_oauth2_access ADD CONSTRAINT hydra_oauth2_access_client_id_fk FOREIGN KEY (client_id, nid) REFERENCES public.hydra_client(id, nid) ON DELETE CASCADE;
+ALTER TABLE public.hydra_oauth2_access ADD CONSTRAINT hydra_oauth2_access_wip_id_fk FOREIGN KEY (nid, wip_id) REFERENCES public.hydra_wag_provider(nid, id) ON DELETE CASCADE;
 ALTER TABLE public.hydra_oauth2_refresh ADD CONSTRAINT hydra_oauth2_refresh_challenge_id_fk FOREIGN KEY (challenge_id) REFERENCES public.hydra_oauth2_flow(consent_challenge_id) ON DELETE CASCADE;
 ALTER TABLE public.hydra_oauth2_refresh ADD CONSTRAINT hydra_oauth2_refresh_nid_fk_idx FOREIGN KEY (nid) REFERENCES public.networks(id) ON DELETE CASCADE ON UPDATE RESTRICT;
 ALTER TABLE public.hydra_oauth2_refresh ADD CONSTRAINT hydra_oauth2_refresh_client_id_fk FOREIGN KEY (client_id, nid) REFERENCES public.hydra_client(id, nid) ON DELETE CASCADE;
@@ -407,9 +422,8 @@ ALTER TABLE public.hydra_oauth2_trusted_jwt_bearer_issuer ADD CONSTRAINT fk_key_
 ALTER TABLE public.hydra_oauth2_device_auth_codes ADD CONSTRAINT hydra_oauth2_device_auth_codes_client_id_nid_fkey FOREIGN KEY (client_id, nid) REFERENCES public.hydra_client(id, nid) ON DELETE CASCADE;
 ALTER TABLE public.hydra_oauth2_device_auth_codes ADD CONSTRAINT hydra_oauth2_device_auth_codes_nid_fkey FOREIGN KEY (nid) REFERENCES public.networks(id) ON DELETE CASCADE ON UPDATE RESTRICT;
 ALTER TABLE public.hydra_oauth2_device_auth_codes ADD CONSTRAINT hydra_oauth2_device_auth_codes_challenge_id_fkey FOREIGN KEY (challenge_id) REFERENCES public.hydra_oauth2_flow(consent_challenge_id) ON DELETE CASCADE;
-ALTER TABLE public.hydra_wag_issuer ADD CONSTRAINT hydra_wag_issuer_nid_fkey FOREIGN KEY (nid) REFERENCES public.networks(id);
-ALTER TABLE public.hydra_wag_provider ADD CONSTRAINT hydra_wag_provider_nid_issuer_fkey FOREIGN KEY (nid, issuer) REFERENCES public.hydra_wag_issuer(nid, issuer);
 ALTER TABLE public.hydra_wag_partition_floor ADD CONSTRAINT hydra_wag_partition_floor_nid_issuer_fkey FOREIGN KEY (nid, issuer) REFERENCES public.hydra_wag_issuer(nid, issuer);
+ALTER TABLE public.hydra_wag_replay ADD CONSTRAINT hydra_wag_replay_nid_fkey FOREIGN KEY (nid) REFERENCES public.networks(id) ON DELETE CASCADE;
 ALTER TABLE public.hydra_client VALIDATE CONSTRAINT hydra_client_nid_fk_idx;
 ALTER TABLE public.hydra_jwk VALIDATE CONSTRAINT hydra_jwk_nid_fk_idx;
 ALTER TABLE public.hydra_oauth2_authentication_session VALIDATE CONSTRAINT hydra_oauth2_authentication_session_nid_fk_idx;
@@ -420,9 +434,12 @@ ALTER TABLE public.hydra_oauth2_logout_request VALIDATE CONSTRAINT hydra_oauth2_
 ALTER TABLE public.hydra_oauth2_flow VALIDATE CONSTRAINT hydra_oauth2_flow_nid_fk_idx;
 ALTER TABLE public.hydra_oauth2_flow VALIDATE CONSTRAINT hydra_oauth2_flow_client_id_fk;
 ALTER TABLE public.hydra_oauth2_flow VALIDATE CONSTRAINT hydra_oauth2_flow_login_session_id_fk;
+ALTER TABLE public.hydra_wag_issuer VALIDATE CONSTRAINT hydra_wag_issuer_nid_fkey;
+ALTER TABLE public.hydra_wag_provider VALIDATE CONSTRAINT hydra_wag_provider_nid_issuer_fkey;
 ALTER TABLE public.hydra_oauth2_access VALIDATE CONSTRAINT hydra_oauth2_access_challenge_id_fk;
 ALTER TABLE public.hydra_oauth2_access VALIDATE CONSTRAINT hydra_oauth2_access_nid_fk_idx;
 ALTER TABLE public.hydra_oauth2_access VALIDATE CONSTRAINT hydra_oauth2_access_client_id_fk;
+ALTER TABLE public.hydra_oauth2_access VALIDATE CONSTRAINT hydra_oauth2_access_wip_id_fk;
 ALTER TABLE public.hydra_oauth2_refresh VALIDATE CONSTRAINT hydra_oauth2_refresh_challenge_id_fk;
 ALTER TABLE public.hydra_oauth2_refresh VALIDATE CONSTRAINT hydra_oauth2_refresh_nid_fk_idx;
 ALTER TABLE public.hydra_oauth2_refresh VALIDATE CONSTRAINT hydra_oauth2_refresh_client_id_fk;
@@ -441,7 +458,6 @@ ALTER TABLE public.hydra_oauth2_trusted_jwt_bearer_issuer VALIDATE CONSTRAINT fk
 ALTER TABLE public.hydra_oauth2_device_auth_codes VALIDATE CONSTRAINT hydra_oauth2_device_auth_codes_client_id_nid_fkey;
 ALTER TABLE public.hydra_oauth2_device_auth_codes VALIDATE CONSTRAINT hydra_oauth2_device_auth_codes_nid_fkey;
 ALTER TABLE public.hydra_oauth2_device_auth_codes VALIDATE CONSTRAINT hydra_oauth2_device_auth_codes_challenge_id_fkey;
-ALTER TABLE public.hydra_wag_issuer VALIDATE CONSTRAINT hydra_wag_issuer_nid_fkey;
-ALTER TABLE public.hydra_wag_provider VALIDATE CONSTRAINT hydra_wag_provider_nid_issuer_fkey;
 ALTER TABLE public.hydra_wag_partition_floor VALIDATE CONSTRAINT hydra_wag_partition_floor_nid_issuer_fkey;
+ALTER TABLE public.hydra_wag_replay VALIDATE CONSTRAINT hydra_wag_replay_nid_fkey;
 

@@ -1,4 +1,4 @@
--- migrations hash: 72e56d24bca1f88fc3cb7bf9126e54fd04363a3e0b4c024c2004683b370e97d0940e39d62b0b5743bea250589b8752383126bbcec103697871408bdbc1c1c7b8
+-- migrations hash: b9c27684f2c350358569096a0d84a4084df0dbe6ec53ae77c2ade71f882656e56452447d967498755b74312aeba1dfc435dc53e548af82c44aecac920fb76004
 
 
 
@@ -123,7 +123,7 @@ CREATE TABLE public.hydra_oauth2_access (
     signature character varying(255) NOT NULL,
     request_id character varying(40) NOT NULL,
     requested_at timestamp without time zone DEFAULT now() NOT NULL,
-    client_id character varying(255) NOT NULL,
+    client_id character varying(255),
     scope text NOT NULL,
     granted_scope text NOT NULL,
     form_data text NOT NULL,
@@ -134,7 +134,10 @@ CREATE TABLE public.hydra_oauth2_access (
     granted_audience text DEFAULT ''::text,
     challenge_id character varying(40),
     nid uuid NOT NULL,
-    expires_at timestamp without time zone
+    expires_at timestamp without time zone,
+    wip_id uuid,
+    wip_generation bigint,
+    CONSTRAINT hydra_oauth2_access_owner_chk CHECK ((((client_id IS NOT NULL) AND (wip_id IS NULL) AND (wip_generation IS NULL)) OR ((client_id IS NULL) AND (wip_id IS NOT NULL) AND (wip_generation IS NOT NULL))))
 );
 
 ALTER TABLE public.hydra_oauth2_access OWNER TO postgres;
@@ -402,6 +405,15 @@ CREATE TABLE public.hydra_wag_provider (
 
 ALTER TABLE public.hydra_wag_provider OWNER TO postgres;
 
+CREATE TABLE public.hydra_wag_replay (
+    nid uuid NOT NULL,
+    replay_scope character(64) NOT NULL,
+    jti_hash character(64) NOT NULL,
+    expires_at bigint NOT NULL
+);
+
+ALTER TABLE public.hydra_wag_replay OWNER TO postgres;
+
 CREATE TABLE public.networks (
     id uuid NOT NULL,
     created_at timestamp without time zone NOT NULL,
@@ -481,6 +493,9 @@ ALTER TABLE ONLY public.hydra_wag_provider
 ALTER TABLE ONLY public.hydra_wag_provider
     ADD CONSTRAINT hydra_wag_provider_pkey PRIMARY KEY (id);
 
+ALTER TABLE ONLY public.hydra_wag_replay
+    ADD CONSTRAINT hydra_wag_replay_pkey PRIMARY KEY (nid, replay_scope, jti_hash);
+
 ALTER TABLE ONLY public.networks
     ADD CONSTRAINT networks_pkey PRIMARY KEY (id);
 
@@ -501,6 +516,8 @@ CREATE INDEX hydra_oauth2_access_nid_subject_idx ON public.hydra_oauth2_access U
 CREATE INDEX hydra_oauth2_access_request_id_idx ON public.hydra_oauth2_access USING btree (request_id, nid);
 
 CREATE INDEX hydra_oauth2_access_requested_at_idx ON public.hydra_oauth2_access USING btree (requested_at, nid);
+
+CREATE INDEX hydra_oauth2_access_wip_id_idx ON public.hydra_oauth2_access USING btree (nid, wip_id);
 
 CREATE INDEX hydra_oauth2_authentication_session_sub_idx ON public.hydra_oauth2_authentication_session USING btree (subject, nid);
 
@@ -564,6 +581,8 @@ CREATE INDEX hydra_oauth2_trusted_jwt_bearer_issuer_nid_idx ON public.hydra_oaut
 
 CREATE UNIQUE INDEX hydra_oauth2_trusted_jwt_bearer_issuer_nid_uq_idx ON public.hydra_oauth2_trusted_jwt_bearer_issuer USING btree (nid, key_id, issuer, subject);
 
+CREATE INDEX hydra_wag_replay_expires_at_idx ON public.hydra_wag_replay USING btree (nid, expires_at);
+
 CREATE UNIQUE INDEX schema_migration_version_idx ON public.schema_migration USING btree (version);
 
 CREATE INDEX schema_migration_version_self_idx ON public.schema_migration USING btree (version_self);
@@ -582,6 +601,9 @@ ALTER TABLE ONLY public.hydra_oauth2_access
 
 ALTER TABLE ONLY public.hydra_oauth2_access
     ADD CONSTRAINT hydra_oauth2_access_nid_fk_idx FOREIGN KEY (nid) REFERENCES public.networks(id) ON UPDATE RESTRICT ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.hydra_oauth2_access
+    ADD CONSTRAINT hydra_oauth2_access_wip_id_fk FOREIGN KEY (nid, wip_id) REFERENCES public.hydra_wag_provider(nid, id) ON DELETE CASCADE;
 
 ALTER TABLE ONLY public.hydra_oauth2_authentication_session
     ADD CONSTRAINT hydra_oauth2_authentication_session_nid_fk_idx FOREIGN KEY (nid) REFERENCES public.networks(id) ON UPDATE RESTRICT ON DELETE CASCADE;
@@ -669,5 +691,8 @@ ALTER TABLE ONLY public.hydra_wag_partition_floor
 
 ALTER TABLE ONLY public.hydra_wag_provider
     ADD CONSTRAINT hydra_wag_provider_nid_issuer_fkey FOREIGN KEY (nid, issuer) REFERENCES public.hydra_wag_issuer(nid, issuer);
+
+ALTER TABLE ONLY public.hydra_wag_replay
+    ADD CONSTRAINT hydra_wag_replay_nid_fkey FOREIGN KEY (nid) REFERENCES public.networks(id) ON DELETE CASCADE;
 
 SET search_path TO public;

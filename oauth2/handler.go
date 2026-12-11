@@ -1059,10 +1059,20 @@ func (h *Handler) introspectOAuth2Token(w http.ResponseWriter, r *http.Request) 
 		audience = fosite.Arguments{}
 	}
 
+	clientID := resp.GetAccessRequester().GetClient().GetID()
+	var wipID, workloadSubject string
+	if session.Workload != nil && session.Workload.ProviderID != "" {
+		clientID = ""
+		wipID = session.Workload.ProviderID
+		workloadSubject = session.Workload.WorkloadSubject
+	}
+
 	w.Header().Set("Content-Type", "application/json;charset=UTF-8")
 	if err = json.NewEncoder(w).Encode(&Introspection{
 		Active:            resp.IsActive(),
-		ClientID:          resp.GetAccessRequester().GetClient().GetID(),
+		ClientID:          clientID,
+		WIP:               wipID,
+		WorkloadSubject:   workloadSubject,
 		Scope:             strings.Join(resp.GetAccessRequester().GetGrantedScopes(), " "),
 		ExpiresAt:         exp.Unix(),
 		IssuedAt:          resp.GetAccessRequester().GetRequestedAt().Unix(),
@@ -1079,11 +1089,19 @@ func (h *Handler) introspectOAuth2Token(w http.ResponseWriter, r *http.Request) 
 		x.LogError(r, errors.WithStack(err), h.r.Logger())
 	}
 
-	events.Trace(ctx,
-		events.AccessTokenInspected,
-		events.WithSubject(session.GetSubject()),
-		events.WithClientID(resp.GetAccessRequester().GetClient().GetID()),
-	)
+	if wipID != "" {
+		events.Trace(ctx,
+			events.AccessTokenInspected,
+			events.WithSubject(session.GetSubject()),
+			events.WithWorkloadProviderID(wipID),
+		)
+	} else {
+		events.Trace(ctx,
+			events.AccessTokenInspected,
+			events.WithSubject(session.GetSubject()),
+			events.WithClientID(clientID),
+		)
+	}
 }
 
 // OAuth 2.0 Token Exchange Parameters

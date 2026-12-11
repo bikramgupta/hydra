@@ -23,6 +23,22 @@ import (
 	"github.com/ory/x/logrusx"
 )
 
+// WorkloadSession holds server-verified workload ownership and audit metadata.
+type WorkloadSession struct {
+	ProviderID      string `json:"wip_id"`
+	Generation      int64  `json:"generation"`
+	WorkloadSubject string `json:"workload_subject"`
+	PresenterID     string `json:"presenter_id,omitempty"`
+}
+
+// WorkloadClient satisfies Fosite's non-nil Client requirement for workload-owned
+// requests without associating the session with any OAuth 2.0 client row.
+type WorkloadClient struct {
+	fosite.DefaultClient
+}
+
+func (*WorkloadClient) IsWorkloadOwned() bool { return true }
+
 // swagger:ignore
 type Session struct {
 	*openid.DefaultSession `json:"id_token"`
@@ -34,6 +50,14 @@ type Session struct {
 	AllowedTopLevelClaims  []string               `json:"allowed_top_level_claims"`
 	MirrorTopLevelClaims   bool                   `json:"mirror_top_level_claims"`
 	PreserveExtClaims      bool                   `json:"preserve_ext_claims"`
+	Workload               *WorkloadSession       `json:"workload,omitempty"`
+}
+
+func (s *Session) WorkloadProviderID() string {
+	if s == nil || s.Workload == nil {
+		return ""
+	}
+	return s.Workload.ProviderID
 }
 
 func NewTestSession(t testing.TB, subject string) *Session {
@@ -57,12 +81,16 @@ func NewSessionWithCustomClaims(ctx context.Context, p *config.DefaultProvider, 
 	}
 }
 
+func isReservedWorkloadClaim(name string) bool {
+	return name == "wip" || name == "workload_subject"
+}
+
 func (s *Session) GetJWTClaims() jwt.JWTClaimsContainer {
 	// remove any reserved claims from the custom claims
-	allowedClaimsFromConfigWithoutReserved := slices.DeleteFunc(s.AllowedTopLevelClaims, func(s string) bool {
+	allowedClaimsFromConfigWithoutReserved := slices.DeleteFunc(slices.Clone(s.AllowedTopLevelClaims), func(s string) bool {
 		switch s {
 		// these claims are reserved and should not be overridden
-		case "iss", "sub", "aud", "exp", "nbf", "iat", "jti", "client_id", "scp", "ext":
+		case "iss", "sub", "aud", "exp", "nbf", "iat", "jti", "client_id", "scp", "ext", "wip", "workload_subject":
 			return true
 		}
 		return false
@@ -70,7 +98,11 @@ func (s *Session) GetJWTClaims() jwt.JWTClaimsContainer {
 
 	// our new extra map which will be added to the jwt
 	topLevelExtraWithMirrorExt := make(map[string]interface{}, len(allowedClaimsFromConfigWithoutReserved)+2)
-	topLevelExtraWithMirrorExt["client_id"] = s.ClientID
+	if s.Workload != nil && s.Workload.ProviderID != "" {
+		topLevelExtraWithMirrorExt["wip"] = s.Workload.ProviderID
+	} else {
+		topLevelExtraWithMirrorExt["client_id"] = s.ClientID
+	}
 
 	// setting every allowed claim top level in jwt with respective value
 	for _, allowedClaim := range allowedClaimsFromConfigWithoutReserved {
@@ -81,12 +113,18 @@ func (s *Session) GetJWTClaims() jwt.JWTClaimsContainer {
 
 	// for every other claim that was already reserved and for mirroring, add original extra under "ext"
 	if s.MirrorTopLevelClaims {
-		topLevelExtraWithMirrorExt["ext"] = s.Extra
+		sanitizedExt := make(map[string]interface{}, len(s.Extra))
+		for k, v := range s.Extra {
+			if !isReservedWorkloadClaim(k) {
+				sanitizedExt[k] = v
+			}
+		}
+		topLevelExtraWithMirrorExt["ext"] = sanitizedExt
 	} else if s.PreserveExtClaims {
 		// include only claims that were not promoted to top level in ext
 		notTopLevel := make(map[string]interface{})
 		for k, v := range s.Extra {
-			if !slices.Contains(allowedClaimsFromConfigWithoutReserved, k) {
+			if !slices.Contains(allowedClaimsFromConfigWithoutReserved, k) && !isReservedWorkloadClaim(k) {
 				notTopLevel[k] = v
 			}
 		}
@@ -95,13 +133,18 @@ func (s *Session) GetJWTClaims() jwt.JWTClaimsContainer {
 		}
 	}
 
+	issuedAt := time.Now()
+	if s.Workload != nil && s.DefaultSession != nil && s.DefaultSession.Claims != nil && !s.DefaultSession.Claims.IssuedAt.IsZero() {
+		issuedAt = s.DefaultSession.Claims.IssuedAt
+	}
+
 	claims := &jwt.JWTClaims{
 		Subject: s.Subject,
 		Issuer:  s.DefaultSession.Claims.Issuer,
 		// set our custom extra map as claims.Extra
 		Extra:     topLevelExtraWithMirrorExt,
 		ExpiresAt: s.GetExpiresAt(fosite.AccessToken),
-		IssuedAt:  time.Now(),
+		IssuedAt:  issuedAt,
 
 		// No need to set the audience because that's being done by fosite automatically.
 		// Audience:  s.Audience,

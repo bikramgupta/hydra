@@ -64,6 +64,7 @@ const (
 const (
 	attributeKeyOAuth2ClientName            = "OAuth2ClientName"
 	attributeKeyOAuth2ClientID              = "OAuth2ClientID"
+	attributeKeyOAuth2WorkloadProviderID    = "OAuth2WorkloadProviderID"
 	attributeKeyOAuth2Subject               = "OAuth2Subject"
 	attributeKeyOAuth2GrantType             = "OAuth2GrantType"
 	attributeKeyOAuth2ConsentRequestID      = "OAuth2ConsentRequestID"
@@ -104,6 +105,15 @@ func WithClientID(clientID string) trace.EventOption {
 	return trace.WithAttributes(ClientID(clientID))
 }
 
+func WorkloadProviderID(wipID string) otelattr.KeyValue {
+	return otelattr.String(attributeKeyOAuth2WorkloadProviderID, wipID)
+}
+
+// WithWorkloadProviderID emits the workload identity provider ID as part of the event.
+func WithWorkloadProviderID(wipID string) trace.EventOption {
+	return trace.WithAttributes(WorkloadProviderID(wipID))
+}
+
 // WithClientName emits the client name as part of the event.
 func WithClientName(clientID string) trace.EventOption {
 	return trace.WithAttributes(otelattr.String(attributeKeyOAuth2ClientName, clientID))
@@ -119,14 +129,21 @@ func WithConsentRequestID(id string) trace.EventOption {
 	return trace.WithAttributes(ConsentRequestID(id))
 }
 
-// WithRequest emits the subject and client ID from the fosite request as part of the event.
+// WithRequest emits the subject and owner ID from the fosite request as part of the event.
 func WithRequest(request fosite.Requester) trace.EventOption {
-	var attributes []otelattr.KeyValue
-	if client := request.GetClient(); client != nil {
-		attributes = append(attributes, otelattr.String(attributeKeyOAuth2ClientID, client.GetID()))
+	type workloadSessionCarrier interface {
+		WorkloadProviderID() string
 	}
+	var attributes []otelattr.KeyValue
 	if session := request.GetSession(); session != nil {
+		if ws, ok := session.(workloadSessionCarrier); ok && ws.WorkloadProviderID() != "" {
+			attributes = append(attributes, WorkloadProviderID(ws.WorkloadProviderID()))
+		} else if client := request.GetClient(); client != nil && client.GetID() != "" {
+			attributes = append(attributes, otelattr.String(attributeKeyOAuth2ClientID, client.GetID()))
+		}
 		attributes = append(attributes, otelattr.String(attributeKeyOAuth2Subject, session.GetSubject()))
+	} else if client := request.GetClient(); client != nil && client.GetID() != "" {
+		attributes = append(attributes, otelattr.String(attributeKeyOAuth2ClientID, client.GetID()))
 	}
 
 	return trace.WithAttributes(attributes...)
